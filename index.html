@@ -1,0 +1,979 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarot Studio</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#05030b;color:#eee8ff;font-family:'Inter','Segoe UI',Tahoma,system-ui,sans-serif;overflow:hidden}
+#cv{position:fixed;display:block;touch-action:none;z-index:0}
+.glass{position:fixed;overflow:hidden;border-radius:26px;background:linear-gradient(150deg,rgba(64,40,118,.36),rgba(18,9,40,.55));
+ -webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(190,165,255,.16);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 26px rgba(150,110,255,.06),0 24px 60px rgba(0,0,0,.6)}
+.glass::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,0) 32%)}
+@supports (backdrop-filter:url(#lgf)){.glass{backdrop-filter:url(#lgf) blur(20px) saturate(1.5)}}
+.glass>*{position:relative;z-index:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 15px;border-radius:19px;border:1px solid rgba(190,165,255,.18);cursor:pointer;color:#efe8ff;font-family:inherit;font-size:13px;font-weight:500;white-space:nowrap;background:rgba(255,255,255,.05);transition:background .2s,transform .2s,border-color .2s,box-shadow .2s}
+.btn:hover{background:rgba(255,255,255,.11);border-color:rgba(205,185,255,.4);transform:translateY(-1px)}
+.btn:active{transform:scale(.96)}
+.btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn.pri{background:linear-gradient(135deg,#7c5cff,#a78bfa);border-color:rgba(220,205,255,.55);color:#fff;font-weight:600;box-shadow:0 6px 24px rgba(124,92,255,.45),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn.pri:hover{background:linear-gradient(135deg,#8b6dff,#b69cff);box-shadow:0 8px 30px rgba(124,92,255,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn.rec svg{fill:#ff5a7a;stroke:#ff5a7a}
+.btn.rec.on{background:rgba(255,70,110,.25);border-color:rgba(255,120,150,.7);animation:pulse 1.2s infinite}
+.btn.rec.on svg{fill:#fff;stroke:#fff}
+@keyframes pulse{50%{box-shadow:0 0 22px rgba(255,70,110,.6)}}
+#dock{left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 20px);bottom:16px;z-index:6;display:flex;gap:6px;padding:7px;border-radius:28px}
+.fld{width:100%;height:42px;border-radius:14px;border:1px solid rgba(190,165,255,.2);background:rgba(6,2,18,.5);color:#fff;font-family:inherit;font-size:14px;padding:0 14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.fld:focus{border-color:rgba(167,139,250,.9);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+.fld::placeholder{color:rgba(205,195,240,.45)}
+textarea.fld{height:74px;padding:11px 14px;resize:none;line-height:1.6}
+select.fld{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b9a4ff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+select.fld option{background:#150b30;color:#fff}
+#modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(3,1,9,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#modal.show{display:flex}
+#mcard{position:relative;width:min(580px,100%);max-height:calc(100vh - 28px);overflow:auto;padding:28px 28px 24px;border-radius:30px;animation:pop .45s cubic-bezier(.2,1,.3,1)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
+#mcard::-webkit-scrollbar{width:6px}#mcard::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}
+#mcard h1{margin:0 0 4px;font-size:24px;font-weight:700;letter-spacing:.2px}
+#mcard .sub{margin:0 0 20px;color:rgba(210,200,245,.7);font-size:14px;line-height:1.7}
+.lb{display:block;margin:16px 0 8px;font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#b9a4ff}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.two{grid-template-columns:1fr}}
+.chip{border:1px solid rgba(190,165,255,.2);background:rgba(255,255,255,.04);color:#ddd3ff;border-radius:15px;padding:8px 14px;font-family:inherit;font-size:13px;cursor:pointer;transition:all .2s}
+.chip:hover{background:rgba(255,255,255,.1)}
+.chip.on{background:linear-gradient(135deg,rgba(124,92,255,.8),rgba(167,139,250,.6));border-color:rgba(205,185,255,.75);color:#fff;box-shadow:0 0 18px rgba(124,92,255,.35)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:13.5px;color:#e4dbff;cursor:pointer;user-select:none}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;border-radius:13px;position:relative;margin:0;cursor:pointer;background:rgba(6,2,18,.6);border:1px solid rgba(190,165,255,.25);transition:background .25s}
+.sw input::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#ddd2ff;transition:transform .28s cubic-bezier(.3,1.4,.4,1)}
+.sw input:checked{background:linear-gradient(135deg,#7c5cff,#a78bfa)}
+.sw input:checked::after{transform:translateX(18px);background:#fff}
+.acts{display:flex;gap:10px;margin-top:24px;justify-content:flex-end}
+.acts .btn{height:44px;padding:0 22px;font-size:14px}
+#panel{right:16px;top:16px;bottom:90px;width:330px;z-index:5;padding:20px 18px 26px;overflow:auto;transition:opacity .4s,transform .4s}
+#panel.hide{opacity:0;pointer-events:none;transform:translateX(20px)}
+#panel::-webkit-scrollbar{width:6px}#panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}
+#panel h2{margin:0 0 4px;font-size:19px;font-weight:700;color:#f3edff}
+#panel h3{margin:18px 0 4px;color:#c3b0ff;font-size:14px;font-weight:600}
+#panel .muted{color:rgba(215,205,250,.6);font-size:12.5px;line-height:1.8}
+#panel p{line-height:1.9;font-size:14px;margin:7px 0;color:#ece6ff}
+#qline{color:#cbbcff;font-size:13px;margin-bottom:8px;word-break:break-word}
+.it{border:1px solid rgba(190,165,255,.14);border-radius:16px;padding:11px 13px;margin:9px 0;background:rgba(255,255,255,.04);cursor:pointer;transition:all .2s}
+.it:hover{background:rgba(255,255,255,.08)}
+.it.sel{border-color:rgba(190,165,255,.7);background:rgba(124,92,255,.16);box-shadow:0 0 20px rgba(124,92,255,.2)}
+.it .ph{font-size:11.5px;color:#a897d6}
+.it .nm{font-size:15px;font-weight:600;color:#f6f1ff;margin:3px 0}
+.it .tx{font-size:13.5px;line-height:1.85;color:#e2d9fa}
+.it .tx2{font-size:12px;line-height:1.7;color:rgba(210,200,245,.5);margin-top:7px;padding-top:7px;border-top:1px solid rgba(190,165,255,.12)}
+.tag{white-space:nowrap;font-size:11px;border-radius:9px;padding:2px 8px;background:rgba(130,230,170,.14);color:#b3f0cb;margin-inline-start:8px}
+.tag.rv{background:rgba(255,120,150,.16);color:#ffc0cf}
+.sumbox{margin-top:16px;padding:14px 15px;border-radius:16px;background:rgba(124,92,255,.12);border:1px solid rgba(190,165,255,.25)}
+.sumbox p{margin:6px 0}
+@media (max-width:899px){
+ #panel{left:10px;right:10px;width:auto;top:auto;bottom:84px;height:46vh;transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.9,.3,1)}
+ #panel.open{transform:none}#panel.hide{opacity:1}
+ .btn span{display:none}.btn.pri span{display:inline}.btn{padding:0 12px}
+ #mcard{padding:22px 18px 18px}
+}
+@media (max-width:899px){#panel.hide{opacity:0;pointer-events:none;transform:translateY(130%)}}
+@media (min-width:900px){#bPanel{display:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="lgf" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<canvas id="cv"></canvas>
+<div id="dock" class="glass">
+ <button id="bNew" class="btn pri"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="newR"></span></button>
+ <button id="bRev" class="btn"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span data-t="revealAll"></span></button>
+ <button id="bAuto" class="btn"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><span data-t="auto"></span></button>
+ <button id="bRec" class="btn rec"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg><span id="lRec" data-t="rec"></span></button>
+ <button id="bPng" class="btn"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg><span data-t="png"></span></button>
+ <button id="bPanel" class="btn"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+<div id="panel" class="glass hide"><h2 id="pt"></h2><div id="qline"></div><div id="list"></div><div id="sum"></div></div>
+<div id="modal"><div id="mcard" class="glass">
+ <h1 data-t="mTitle"></h1><p class="sub" data-t="mSub"></p>
+ <span class="lb" data-t="mTopic"></span><div class="row" id="topics"></div>
+ <div class="two"><div><span class="lb" data-t="mName"></span><input id="nm" class="fld" maxlength="30"></div>
+ <div><span class="lb" data-t="mTime"></span><select id="tm" class="fld"></select></div></div>
+ <span class="lb" data-t="mQ"></span><textarea id="q" class="fld" maxlength="160"></textarea>
+ <span class="lb" data-t="mSpread"></span><div class="row" id="spreads"></div>
+ <div class="two"><div><span class="lb" data-t="mFrame"></span><select id="fmt" class="fld"><option value="free" data-t="fFree"></option><option value="9:16">9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option></select></div><div></div></div>
+ <label class="sw"><span data-t="mPick"></span><input type="checkbox" id="cPick" checked></label>
+ <label class="sw"><span data-t="mStable"></span><input type="checkbox" id="cStable" checked></label>
+ <label class="sw"><span data-t="mAuto"></span><input type="checkbox" id="cAuto"></label>
+ <div class="acts"><button id="bCancel" class="btn" data-t="cancel"></button><button id="bStart" class="btn pri" data-t="start"></button></div>
+</div></div>
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id),TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,easeOut=t=>1-Math.pow(1-t,3),easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const FONT="'Inter','Segoe UI',Tahoma,system-ui,sans-serif";
+const T={
+en:{newR:'New reading',revealAll:'Reveal all',auto:'Auto',rec:'Record',stop:'Stop',png:'Save PDF',up:'Upright',rv:'Reversed',reading:'Your reading',hint:'Tap the deck to start',tap:'Tap a card to flip it',empty:'',sumTitle:'The big picture',note:'Just for fun and reflection. Tarot can’t predict the future, so use it as a nudge to think.',
+ mTitle:'Let’s do a reading',mSub:'Tell me what you’re curious about, ask your question, and we’ll see what the cards have to say.',mTopic:'What’s it about?',mName:'Your name (optional)',mTime:'When?',mQ:'Your question',mSpread:'How many cards?',mFrame:'Video frame',fFree:'Free (fit window)',mPick:'Pick the cards myself',mStable:'Same cards for the same question today',mAuto:'Flip the cards for me',cancel:'Cancel',start:'Shuffle & deal',qph:'e.g. Should I take the new job?',nph:'What should I call you?'}
+};
+const POS={
+1:{en:['Your card']},
+3:{en:['Past','Present','Future']},
+10:{en:['What’s going on','What’s in the way','Roots','Just behind you','What you want','Coming up','You','Around you','Hopes & fears','Where it lands']}
+};
+const MAJ=[
+['The Fool','Fresh-start energy. Take the leap, you don’t need the whole map.','Either you’re rushing in blind or stalling out of fear. Take a breath, then go.'],
+['The Magician','You’ve got more tools than you think. Time to actually use them.','Your energy’s all over the place. Pick one thing and be clear about it.'],
+['The High Priestess','Trust your gut, it already knows. Some things are still hidden, and that’s okay.','You’re ignoring your instincts, or someone isn’t telling you everything.'],
+['The Empress','Abundance, creativity and care. Things grow when you look after them.','You’re giving too much or feeling creatively stuck. Look after yourself first.'],
+['The Emperor','Structure and boundaries are your friends right now. Take charge, calmly.','Too much control, or not enough. Loosen your grip or draw a clearer line.'],
+['The Hierophant','Learn from someone who’s been there. Tried-and-true ways work here.','The rules don’t fit you. Time to find your own way of doing it.'],
+['The Lovers','A real connection, or a big choice that matches your values. Pick with your heart and your head.','Something feels out of sync, or you’re dodging a choice. Be honest about what you want.'],
+['The Chariot','Momentum! Stay focused and you’ll get there.','You’ve lost direction a bit. Gather your energy and pick a lane.'],
+['Strength','Quiet courage. Patience and kindness beat force.','You’re doubting yourself or running low. Rebuild your confidence gently.'],
+['The Hermit','Time alone to think. The answer’s inside, not out there.','You’re hiding from it, or too cut off. Reach out to someone.'],
+['Wheel of Fortune','Luck’s turning and things are shifting. Go with it.','A small setback, or you’re fighting change. Don’t worry, the wheel keeps turning.'],
+['Justice','Fair play and honest truth. What you’ve put out comes back around.','Something’s out of balance, or someone’s dodging responsibility.'],
+['The Hanged Man','Pause and flip your perspective. Letting go might be the move.','You’re stalling for no real reason. Decide: act or let go.'],
+['Death','Not literal, don’t panic! Something’s ending to make room for something new.','You’re holding on to something that’s already done. Let it go.'],
+['Temperance','Balance and patience. Mix things slowly and it’ll work out.','Too much of something. Step back and recalibrate.'],
+['The Devil','Something’s got a grip on you: a habit, a person, a fear. You can see it now, which is half the battle.','You’re breaking free. Take your power back.'],
+['The Tower','A sudden shake-up that clears out whatever wasn’t solid. Rough, but it makes room for better.','You’re dodging a change you know is coming. Better to get ahead of it.'],
+['The Star','Hope and healing. Things are getting lighter, so keep going.','Feeling discouraged? The hope’s dimmed, not gone.'],
+['The Moon','Things are foggy and not what they seem. Trust your gut and don’t decide too fast.','The fog’s clearing and the truth is coming out.'],
+['The Sun','Good vibes, clarity and success. Enjoy it!','A few clouds, but the sun’s still there. Joy is delayed, not cancelled.'],
+['Judgement','A wake-up call. Time to look back, forgive, and rise up.','You’re doubting yourself or ignoring the call. Forgive yourself first.'],
+['The World','You made it! Completion, wholeness, a job well done.','Almost there. One loose end left to tie up.']
+];
+const RK=['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+const SU=['Wands','Cups','Swords','Pentacles'];
+const RKM=['a new beginning and raw potential','balance, choice and partnership','growth, teamwork and first results','stability, rest and foundations','tension, conflict or loss','harmony, progress and recovery','testing, reflection and strategy','movement, skill and focus','resilience and nearing the end','completion and the full weight of the cycle','curiosity, news and learning','chasing a goal with momentum','nurturing mastery and inner maturity','authority, vision and control'];
+const SDM=['your drive and projects','your heart and relationships','your head and decisions','your work, money and body'];
+const DECK=[];
+MAJ.forEach((m,i)=>DECK.push({id:i,maj:true,n:i,en:m[0],up:{en:m[1]},rv:{en:m[2]}}));
+for(let s=0;s<4;s++)for(let r=0;r<14;r++){
+ const k=RKM[r][0].toUpperCase()+RKM[r].slice(1);
+ DECK.push({id:22+s*14+r,maj:false,suit:s,rank:r,en:RK[r]+' of '+SU[s],up:{en:k+': that’s what’s showing up around '+SDM[s]+'.'},
+  rv:{en:'Flipped: '+RKM[r]+' around '+SDM[s]+' is stuck or slow right now. Ease up and look inward.'}});
+}
+const MV=[1,2,1,2,1,1,2,2,2,0,1,1,0,-1,1,-2,-2,2,-1,2,1,2],RV=[1,0,1,0,-1,1,0,1,0,0,0,0,1,1];
+function valOf(o){const c=o.card;let v=c.maj?MV[c.n]:RV[c.rank]+(c.suit===2?-1:0)+(c.suit===2&&c.rank===9?-1:0);return o.rev?-v*.5:v}
+
+const GOLD='#d9c48f',GOLD2='#f3e6bd',SKIN='#f1d9bd',CW=320,CH=560;
+let HH=200;
+const hsl=(h,s,l,a)=>a===undefined?`hsl(${h},${s}%,${l}%)`:`hsla(${h},${s}%,${l}%,${a})`;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function roman(n){if(n===0)return'0';let s='';for(const[v,r]of[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']])while(n>=v){s+=r;n-=v}return s}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function circ(c,x,y,r,f,s,lw){c.beginPath();c.arc(x,y,r,0,TAU);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=lw||2;c.stroke()}}
+function poly(c,p,f,s,lw){c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath();if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=lw||2;c.lineJoin='round';c.stroke()}}
+function ln(c,x1,y1,x2,y2,col,lw){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col||GOLD;c.lineWidth=lw||2;c.lineCap='round';c.stroke()}
+function stp(x,y,R,r,n,rot){const p=[];for(let i=0;i<n*2;i++){const a=rot+i*Math.PI/n,q=i%2?r:R;p.push([x+Math.cos(a)*q,y+Math.sin(a)*q])}return p}
+function rays(c,x,y,r1,r2,n,col,lw,rot){rot=rot||0;for(let i=0;i<n;i++){const a=rot+i*TAU/n;ln(c,x+Math.cos(a)*r1,y+Math.sin(a)*r1,x+Math.cos(a)*r2,y+Math.sin(a)*r2,col,lw)}}
+function arcs(c,x,y,r,a0,a1,col,lw){c.beginPath();c.arc(x,y,r,a0,a1);c.strokeStyle=col||GOLD;c.lineWidth=lw||2;c.stroke()}
+function ell(c,x,y,rx,ry,rot,f,s,lw){c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,TAU);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=lw||2;c.stroke()}}
+function heart(c,x,y,s,f){c.beginPath();c.moveTo(x,y+s*.35);c.bezierCurveTo(x-s*1.1,y-s*.35,x-s*.5,y-s,x,y-s*.4);c.bezierCurveTo(x+s*.5,y-s,x+s*1.1,y-s*.35,x,y+s*.35);c.closePath();c.fillStyle=f;c.fill();c.strokeStyle=GOLD;c.lineWidth=1.5;c.stroke()}
+function crescent(c,x,y,r,f){c.beginPath();c.arc(x,y,r,0,TAU);c.arc(x+r*.4,y-r*.12,r*.82,0,TAU);c.fillStyle=f;c.fill('evenodd')}
+function person(c,x,y,s,robe,head){poly(c,[[x-18*s,y+60*s],[x-10*s,y-6*s],[x+10*s,y-6*s],[x+18*s,y+60*s]],robe,GOLD,1.5);circ(c,x,y-22*s,13*s,head||SKIN,GOLD,1.5)}
+function drawSuit(c,s,x,y,z){
+ c.save();
+ if(s===0){ln(c,x,y+z,x,y-z*.9,'#d9a066',Math.max(2,z*.17));for(let i=0;i<3;i++){const sd=i%2?1:-1;ell(c,x+sd*z*.22,y-z*(.2+i*.28),z*.24,z*.09,sd*-.6,'#7fd06a')}circ(c,x,y-z*.95,z*.1,'#ffb347')}
+ else if(s===1){c.beginPath();c.moveTo(x-z*.6,y-z*.7);c.quadraticCurveTo(x-z*.6,y+z*.2,x,y+z*.2);c.quadraticCurveTo(x+z*.6,y+z*.2,x+z*.6,y-z*.7);c.closePath();c.fillStyle='#e9d28a';c.fill();c.strokeStyle=GOLD2;c.lineWidth=Math.max(1,z*.06);c.stroke();ln(c,x,y+z*.2,x,y+z*.7,GOLD,Math.max(2,z*.12));ln(c,x-z*.4,y+z*.8,x+z*.4,y+z*.8,GOLD,Math.max(2,z*.12));c.fillStyle='rgba(120,190,255,.55)';c.fillRect(x-z*.52,y-z*.62,z*1.04,z*.3)}
+ else if(s===2){poly(c,[[x,y-z],[x+z*.16,y-z*.6],[x+z*.16,y+z*.25],[x-z*.16,y+z*.25],[x-z*.16,y-z*.6]],'#dfe6f5','#8fa0c8',Math.max(1,z*.05));ln(c,x-z*.5,y+z*.28,x+z*.5,y+z*.28,GOLD,Math.max(2,z*.14));ln(c,x,y+z*.3,x,y+z*.75,'#8a5a2e',Math.max(2,z*.16));circ(c,x,y+z*.85,z*.1,GOLD)}
+ else{circ(c,x,y,z*.72,'rgba(232,200,114,.28)',GOLD,Math.max(1.5,z*.07));poly(c,[0,2,4,1,3].map(k=>{const q=-Math.PI/2+k*TAU/5;return[x+Math.cos(q)*z*.55,y+Math.sin(q)*z*.55]}),null,GOLD2,Math.max(1,z*.06))}
+ c.restore();
+}
+const PIPS={1:[[0,0]],2:[[0,-.6],[0,.6]],3:[[0,-.7],[0,0],[0,.7]],4:[[-.5,-.55],[.5,-.55],[-.5,.55],[.5,.55]],5:[[-.5,-.55],[.5,-.55],[0,0],[-.5,.55],[.5,.55]],6:[[-.5,-.7],[.5,-.7],[-.5,0],[.5,0],[-.5,.7],[.5,.7]],7:[[-.5,-.7],[.5,-.7],[0,-.35],[-.5,0],[.5,0],[-.5,.7],[.5,.7]],8:[[-.5,-.78],[.5,-.78],[-.5,-.26],[.5,-.26],[-.5,.26],[.5,.26],[-.5,.78],[.5,.78]],9:[[-.5,-.78],[.5,-.78],[-.5,-.26],[.5,-.26],[0,0],[-.5,.26],[.5,.26],[-.5,.78],[.5,.78]],10:[[-.5,-.78],[.5,-.78],[0,-.52],[-.5,-.26],[.5,-.26],[-.5,.26],[.5,.26],[0,.52],[-.5,.78],[.5,.78]]};
+function courtFigure(c,s,r){
+ const k=r-10,rob=hsl(HH,48,34),rob2=hsl((HH+40)%360,45,26);
+ drawSuit(c,s,0,-110,52);c.globalAlpha=.9;
+ if(k===1){ell(c,-8,126,100,34,0,hsl(0,0,86),GOLD,1.5);poly(c,[[-98,112],[-124,60],[-86,40],[-60,100]],hsl(0,0,86),GOLD,1.5);circ(c,-100,66,3.5,'#222')}
+ poly(c,[[-78,186],[-40,0],[40,0],[78,186]],rob,GOLD,2);poly(c,[[-26,0],[0,80],[26,0],[0,-8]],rob2,GOLD,1.5);
+ ell(c,-46,28,16,34,.25,rob2,GOLD,1.5);ell(c,46,28,16,34,-.25,rob2,GOLD,1.5);
+ circ(c,0,-34,28,SKIN,GOLD,2);circ(c,-10,-38,2.6,'#2a1a1a');circ(c,10,-38,2.6,'#2a1a1a');ln(c,-8,-22,8,-22,'#a05050',2);
+ if(k===0){ell(c,0,-62,36,12,0,hsl(HH,60,45),GOLD,2);ln(c,20,-66,52,-98,GOLD2,3)}
+ else if(k===1){arcs(c,0,-40,34,Math.PI*1.05,Math.PI*1.95,'#cfd8ea',9);ln(c,0,-76,6,-112,'#e24a5a',5);ln(c,56,-20,56,120,'#b8864a',3)}
+ else{const n=k===2?3:5,hh=k===2?20:30,pts=[[-30,-56]];for(let i=0;i<n;i++){pts.push([-30+i*60/(n-1),-56-hh]);if(i<n-1)pts.push([-30+(i+.5)*60/(n-1),-56-hh*.45])}pts.push([30,-56]);poly(c,pts,GOLD,GOLD2,1.5);for(let i=0;i<n;i++)circ(c,-30+i*60/(n-1),-56-hh,3.2,'#e24a5a')}
+ c.globalAlpha=1;drawSuit(c,s,k===1?66:64,k===1?-20:-10,44);
+}
+const EM=[
+c=>{circ(c,0,-80,48,'#ffe08a');rays(c,0,-80,56,82,18,GOLD,2);poly(c,[[-100,186],[-124,-10],[-124,80],[16,80],[22,186]],hsl(HH,30,20),GOLD,2);poly(c,[[40,186],[78,110],[100,150],[124,100],[124,186]],hsl(HH,25,16),null);person(c,2,16,.95,hsl(HH,60,50));ln(c,22,-4,50,-72,'#caa46a',3);circ(c,52,-76,7,hsl(HH,40,70),GOLD,1.5);ell(c,-58,66,14,8,0,'#f4efe6',GOLD,1);ell(c,-48,56,6,5,0,'#f4efe6');for(let i=0;i<5;i++)circ(c,-100+i*12,150-i*5,2,GOLD)},
+c=>{c.beginPath();for(let t=0;t<=TAU+.05;t+=.05){const d=1+Math.sin(t)**2,x=64*Math.cos(t)/d,y=-136+64*Math.sin(t)*Math.cos(t)/d;t?c.lineTo(x,y):c.moveTo(x,y)}c.strokeStyle=GOLD;c.lineWidth=4;c.stroke();ln(c,26,-60,56,-122,'#fff',3);circ(c,57,-124,4,GOLD2);person(c,0,-16,1.25,hsl(0,62,38));for(let i=0;i<8;i++)circ(c,-90+i*26,-150+(i%2)*12,0,0);c.fillStyle=hsl(HH,35,25);c.fillRect(-104,70,208,18);ln(c,-104,70,104,70,GOLD,2);[0,1,2,3].forEach(s=>drawSuit(c,s,-72+s*48,42,18));for(let i=0;i<9;i++){circ(c,-96+i*24,150,5,'#ff5a6a');circ(c,-96+i*24,138,3,'#6fd070')}},
+c=>{c.fillStyle='#10131f';c.fillRect(-104,-150,36,300);c.fillStyle='#e8ecf6';c.fillRect(68,-150,36,300);c.strokeStyle=GOLD;c.lineWidth=2;c.strokeRect(-104,-150,36,300);c.strokeRect(68,-150,36,300);ln(c,-86,-120,-86,100,'#5a6ea0',1.5);ln(c,86,-120,86,100,'#9aa6c8',1.5);crescent(c,0,-90,36,'#dfe8ff');poly(c,[[-46,170],[-26,-30],[26,-30],[46,170]],hsl(HH,50,36),GOLD,2);circ(c,0,-52,20,SKIN,GOLD,1.5);circ(c,0,-76,5,GOLD);c.fillStyle='#f1ead2';c.fillRect(-18,40,36,50);ln(c,-18,60,18,60,'#6a5030',1.5);ln(c,-18,72,18,72,'#6a5030',1.5);ln(c,0,-30,0,40,GOLD,2);ln(c,-12,0,12,0,GOLD,2)},
+c=>{circ(c,0,-30,44,null,GOLD,6);ln(c,0,14,0,100,GOLD,6);ln(c,-30,60,30,60,GOLD,6);for(let i=0;i<9;i++){const a=Math.PI+i*Math.PI/8;poly(c,stp(Math.cos(a)*92,-30+Math.sin(a)*92,9,3.5,5,-Math.PI/2),GOLD2)}for(let i=0;i<7;i++){const x=-96+i*32;ln(c,x,186,x+(i%2?5:-5),120,'#d9b45a',3);ell(c,x+(i%2?6:-6),112,4,10,0,'#f0c860')}heart(c,0,-30,20,'#ff7a9a')},
+c=>{c.fillStyle=hsl(HH,35,18);c.fillRect(-70,-120,140,230);c.strokeStyle=GOLD;c.lineWidth=2;c.strokeRect(-70,-120,140,230);for(const sd of[-1,1]){c.beginPath();c.arc(sd*70,-120,20,sd>0?Math.PI*1.1:Math.PI*1.9,sd>0?Math.PI*.1:Math.PI*2.9,sd<0);c.strokeStyle=GOLD2;c.lineWidth=5;c.stroke()}circ(c,0,-62,22,SKIN,GOLD,2);poly(c,[[-46,110],[-34,-34],[34,-34],[46,110]],hsl(0,60,34),GOLD,2);ln(c,-8,-44,-8,-30,'#fff',3);ln(c,56,-130,56,60,GOLD,4);circ(c,56,-134,10,null,GOLD,3);ln(c,46,-134,66,-134,GOLD,3);circ(c,-48,10,12,GOLD,GOLD2,1.5);poly(c,[[-124,186],[-60,126],[-20,160],[40,120],[124,186]],hsl(HH,25,14),GOLD,1.5);poly(c,[[-18,-80],[-10,-102],[0,-86],[10,-102],[18,-80]],GOLD,GOLD2,1.5)},
+c=>{for(const x of[-104,86]){c.fillStyle=hsl(HH,30,20);c.fillRect(x,-150,20,300);c.strokeStyle=GOLD;c.lineWidth=1.5;c.strokeRect(x,-150,20,300)}ln(c,0,-150,0,40,GOLD,6);[[-120,40],[-90,60],[-60,80]].forEach(a=>ln(c,-a[1]/2,a[0]+0,a[1]/2,a[0]+0,GOLD,5));ln(c,-20,-135,20,-135,GOLD,5);ln(c,-30,-108,30,-108,GOLD,5);ln(c,-42,-81,42,-81,GOLD,5);for(const sd of[-1,1]){circ(c,sd*58,60,12,SKIN,GOLD,1.5);poly(c,[[sd*40,150],[sd*50,70],[sd*66,70],[sd*76,150]],hsl(sd>0?0:210,50,35),GOLD,1.5)}ln(c,-18,100,18,140,GOLD2,3);ln(c,18,100,-18,140,GOLD2,3);circ(c,-18,100,6,null,GOLD2,2);circ(c,18,100,6,null,GOLD2,2)},
+c=>{circ(c,0,-112,34,'#ffe08a');rays(c,0,-112,40,64,16,GOLD,2);arcs(c,0,-100,70,Math.PI*1.05,Math.PI*1.95,GOLD2,3);for(const sd of[-1,1]){circ(c,sd*54,10,14,SKIN,GOLD,1.5);poly(c,[[sd*30,130],[sd*42,28],[sd*66,28],[sd*78,130]],sd<0?hsl(350,50,40):hsl(210,45,35),GOLD,1.5)}heart(c,0,60,24,'#ff5a7a');ln(c,0,-70,0,-24,'#fff',1.5);rays(c,0,150,10,24,8,'#ffb347',2);for(let i=0;i<6;i++)circ(c,-90+i*36,168,5,hsl(20,90,55,.8))},
+c=>{c.fillStyle=hsl(HH,40,28);c.fillRect(-72,-100,144,150);c.strokeStyle=GOLD;c.lineWidth=2.5;c.strokeRect(-72,-100,144,150);poly(c,[[-86,-100],[0,-132],[86,-100]],hsl(210,55,30),GOLD,2);for(let i=0;i<7;i++)circ(c,-60+i*20,-114+Math.abs(i-3)*-3+8,0,0),poly(c,stp(-60+i*20,-96,5,2,5,-Math.PI/2),GOLD2);for(const sd of[-1,1]){circ(c,sd*74,90,28,'#16131f',GOLD,2.5);rays(c,sd*74,90,8,22,8,GOLD,1.5)}circ(c,0,-34,16,SKIN,GOLD,1.5);poly(c,[[-30,50],[-18,-16],[18,-16],[30,50]],'#c8d0e4',GOLD,1.5);poly(c,stp(0,-132,10,4,5,-Math.PI/2),GOLD2);ell(c,-34,150,26,20,0,'#f4f1ea',GOLD,1.5);ell(c,34,150,26,20,0,'#10101a',GOLD,1.5)},
+c=>{ell(c,0,-132,50,22,0,null,GOLD,3);circ(c,0,50,76,hsl(40,90,58,.95),GOLD,2);rays(c,0,50,76,100,24,GOLD,2);for(const[x,y]of[[-24,10],[24,10]])circ(c,x,y,5,'#2a1a10');ell(c,0,34,6,10,0,'#2a1a10');c.beginPath();c.arc(0,60,24,.15,Math.PI-.15);c.strokeStyle='#2a1a10';c.lineWidth=3;c.stroke();for(let i=0;i<12;i++){const a=i*TAU/12;ell(c,Math.cos(a)*86,50+Math.sin(a)*86,10,5,a,hsl(30,90,45))}poly(c,[[-60,120],[-76,-50],[-62,-76],[-36,-40],[-30,60]],hsl(0,0,96),GOLD,2);circ(c,-60,-84,13,SKIN,GOLD,1.5);for(let i=0;i<5;i++)circ(c,-72+i*7,-98,4,['#ff6a8a','#ffd25a'][i%2])},
+c=>{poly(c,[[-124,186],[-60,40],[-24,100],[16,10],[60,86],[124,186]],hsl(HH,25,22),GOLD,2);poly(c,[[-24,100],[16,10],[40,50],[10,60]],'#e9efff');poly(c,[[-30,160],[-12,0],[30,0],[48,160]],'#8a90a8',GOLD,2);circ(c,6,-18,18,SKIN,GOLD,1.5);poly(c,[[-14,-22],[6,-52],[26,-22]],'#8a90a8',GOLD,1.5);ln(c,-48,-110,-48,170,'#caa46a',4);circ(c,-48,-114,6,GOLD);c.fillStyle='rgba(255,230,140,.25)';circ(c,52,0,44,'rgba(255,230,140,.2)');poly(c,[[52,-30],[62,-8],[44,-8]],'#fff6c0',GOLD,1.5);poly(c,[[52,30],[44,6],[62,6]],'#fff6c0',GOLD,1.5);c.fillStyle=hsl(45,90,70);c.fillRect(44,-12,16,24);c.strokeStyle=GOLD;c.lineWidth=2;c.strokeRect(40,-16,24,32);for(let i=0;i<30;i++)circ(c,-120+(i*53)%240,-170+(i*37)%90,1.3,'#fff')},
+c=>{circ(c,0,0,96,null,GOLD,5);circ(c,0,0,70,null,GOLD,2);circ(c,0,0,18,GOLD,GOLD2,2);rays(c,0,0,18,96,8,GOLD,4);rays(c,0,0,70,96,16,GOLD2,1.5,.2);for(let i=0;i<8;i++){const a=i*TAU/8+TAU/16;circ(c,Math.cos(a)*84,Math.sin(a)*84,6,hsl(HH+i*30,60,55),GOLD,1.5)}ell(c,0,-136,24,14,0,hsl(40,60,60),GOLD,2);circ(c,0,0,100,null,'rgba(232,200,114,.35)',1.5);for(const[x,y]of[[-100,-150],[100,-150],[-100,150],[100,150]])circ(c,x,y,12,hsl(HH,60,30),GOLD,2);arcs(c,0,0,110,Math.PI*.1,Math.PI*.9,'#6fd070',4)},
+c=>{ln(c,0,-100,0,90,GOLD,6);ln(c,-90,-60,90,-60,GOLD,5);ln(c,-90,-60,-90,-20,GOLD,2);ln(c,90,-60,90,-20,GOLD,2);arcs(c,-90,-20,36,0,Math.PI,GOLD,4);arcs(c,90,-20,36,0,Math.PI,GOLD,4);ln(c,-126,-20,54,-20,'rgba(0,0,0,0)',1);circ(c,0,-114,16,GOLD,GOLD2,2);poly(c,[[-14,90],[0,130],[14,90]],'#dfe6f5',GOLD,2);ln(c,-20,90,20,90,GOLD,5);poly(c,[[-60,186],[-40,100],[40,100],[60,186]],hsl(0,55,34),GOLD,2);for(const sd of[-1,1]){c.fillStyle=hsl(HH,35,22);c.fillRect(sd>0?96:-116,-150,20,300)}},
+c=>{ln(c,-100,-150,100,-150,GOLD,8);ln(c,-100,-150,-100,-100,GOLD,8);ln(c,100,-150,100,-100,GOLD,8);ln(c,0,-150,0,-96,'#caa46a',4);poly(c,[[-16,-96],[16,-96],[26,-20],[-26,-20]],'#c03030',GOLD,1.5);poly(c,[[-16,-96],[-44,-46],[-22,-50],[0,-96]],'#2c60c0',GOLD,1.5);poly(c,[[16,-96],[0,-60],[10,-20],[26,-60]],'#2c60c0',GOLD,1.5);circ(c,0,0,22,SKIN,GOLD,2);circ(c,0,0,38,'rgba(255,230,140,.25)',GOLD2,2);rays(c,0,0,40,64,18,GOLD,1.5);circ(c,-8,-2,2.2,'#2a1a1a');circ(c,8,-2,2.2,'#2a1a1a')},
+c=>{circ(c,0,-60,28,'#e9e2d4',GOLD,2);circ(c,-10,-64,6,'#2a1a1a');circ(c,10,-64,6,'#2a1a1a');poly(c,[[-6,-52],[0,-58],[6,-52]],'#2a1a1a');ln(c,-12,-40,12,-40,'#2a1a1a',2);for(let i=-2;i<=2;i++)ln(c,i*5,-44,i*5,-36,'#2a1a1a',1.5);arcs(c,0,-20,100,Math.PI*1.12,Math.PI*1.88,'#cfd8ea',5);ln(c,-96,-120,70,170,'#8a5a2e',4);circ(c,0,60,16,'#f4f0ea',GOLD,2);for(let i=0;i<5;i++){const a=i*TAU/5-Math.PI/2;circ(c,Math.cos(a)*10,60+Math.sin(a)*10,6,'#f4f0ea','#bbb',1)}ln(c,-124,110,124,110,GOLD,2);c.beginPath();c.arc(0,110,70,Math.PI,TAU);c.fillStyle='#ffcc66';c.fill();rays(c,0,110,76,110,14,GOLD,2,Math.PI);poly(c,[[-60,170],[0,130],[60,170]],hsl(HH,30,16),GOLD,1.5)},
+c=>{poly(c,[[-60,130],[-42,40],[42,40],[60,130]],'#fff2d0',GOLD,2);circ(c,0,10,18,SKIN,GOLD,1.5);poly(c,stp(0,-26,9,3.5,5,-Math.PI/2),GOLD2);ell(c,-62,20,22,14,.5,hsl(210,60,70),GOLD,1.5);ell(c,62,-20,22,14,-.5,hsl(40,60,70),GOLD,1.5);ell(c,-90,-60,26,12,.9,'#fff6',GOLD,1);ell(c,90,-100,26,12,-.9,'#fff6',GOLD,1);ell(c,-30,-24,0,0,0,0);c.beginPath();c.moveTo(-70,10);c.bezierCurveTo(-30,-30,20,70,66,-26);c.strokeStyle='#7ec8ff';c.lineWidth=4;c.stroke();for(let i=0;i<8;i++)ell(c,-60+i*18,160,5,8,0,hsl(280,60,60),GOLD,1);poly(c,[[-14,134],[0,100],[14,134]],hsl(0,0,100,.0))},
+c=>{c.fillStyle=hsl(40,40,16);c.fillRect(-60,-120,0,0);poly(c,[0,2,4,1,3].map(k=>{const a=Math.PI/2+k*TAU/5;return[Math.cos(a)*84,-30+Math.sin(a)*84]}),null,'#ff6a4a',4);circ(c,0,-30,92,null,GOLD,2);for(const sd of[-1,1]){arcs(c,sd*34,-96,34,sd>0?Math.PI*1.2:Math.PI*1.8,sd>0?Math.PI*.2:Math.PI*2.8,GOLD2,6)}poly(c,[[-30,130],[-20,100],[20,100],[30,130]],'#222',GOLD,1.5);for(const sd of[-1,1]){for(let i=0;i<5;i++)circ(c,sd*(28+i*14),70+i*10,5,null,GOLD,2);circ(c,sd*70,130,10,SKIN,GOLD,1.5);poly(c,[[sd*56,180],[sd*62,142],[sd*78,142],[sd*84,180]],hsl(HH,40,30),GOLD,1.5)}for(let i=0;i<8;i++)ell(c,-70+i*20,170-(i%3)*6,5,12,0,'#ff8a3a')},
+c=>{c.fillStyle=hsl(HH,18,26);c.fillRect(-38,-80,76,210);c.strokeStyle=GOLD;c.lineWidth=2;c.strokeRect(-38,-80,76,210);for(let i=0;i<4;i++)c.fillRect(-42+i*26,-102,22,22),c.strokeRect(-42+i*26,-102,22,22);poly(c,[[-30,-130],[-14,-130],[0,-80],[-10,-80],[0,-60]],'#ffd25a');c.fillStyle='#10101a';c.fillRect(-12,80,24,50);for(const[x,y]of[[-14,-40],[14,-10],[-14,20]])circ(c,x,y,7,'#ffd25a');poly(c,[[70,-170],[30,-80],[56,-80],[10,20],[44,20],[-16,100]],'#fff6a0',GOLD,2);for(let i=0;i<10;i++)circ(c,-90+i*20,150-(i*17)%40,4+(i%3),'#ff8a3a');for(const sd of[-1,1]){circ(c,sd*80,-40+sd*20,8,SKIN,GOLD,1);ln(c,sd*80,-32+sd*20,sd*70,-10+sd*20,'#caa46a',3)}ln(c,-124,130,124,130,GOLD,2)},
+c=>{poly(c,stp(0,-100,66,22,8,-Math.PI/2),'#fff2b0',GOLD,2);for(let i=0;i<7;i++){const a=i*TAU/7;poly(c,stp(Math.cos(a)*100,-100+Math.sin(a)*70,14,5,5,-Math.PI/2),GOLD2)}ell(c,0,150,120,26,0,hsl(205,60,40,.8),GOLD,2);person(c,-12,50,1.0,hsl(HH,50,40));ln(c,-34,92,-60,150,'#7ec8ff',3);ln(c,12,92,56,150,'#7ec8ff',3);for(let i=0;i<8;i++)ell(c,-60+i*18,160+(i%2)*6,10,3,0,'rgba(200,235,255,.5)')},
+c=>{circ(c,0,-84,62,'#f1f3ff',GOLD,3);crescent(c,-14,-84,38,hsl(HH,45,22));circ(c,-4,-92,0,0);for(const sd of[-1,1]){c.fillStyle=hsl(HH,18,26);c.fillRect(sd*84-18,-10,36,110);c.strokeStyle=GOLD;c.lineWidth=2;c.strokeRect(sd*84-18,-10,36,110);for(let i=0;i<3;i++)c.fillRect(sd*84-20+i*14,-24,12,14)}poly(c,[[-14,186],[-8,20],[8,20],[14,186]],hsl(45,40,60,.7));poly(c,[[-30,186],[-14,110],[14,110],[30,186]],hsl(45,40,60,.35));for(let i=0;i<10;i++){const x=-50+(i*37)%100;ell(c,x,-10+(i*23)%60,3,7,0,'#ffe9a0')}ell(c,-50,130,18,10,0,'#c0b090');ell(c,50,130,18,10,0,'#8a8aa0');circ(c,0,160,0,0)},
+c=>{circ(c,0,-80,52,'#ffd25a',GOLD2,3);rays(c,0,-80,60,92,24,GOLD,2);for(let i=0;i<12;i++){const a=i*TAU/12+.13;circ(c,Math.cos(a)*74,-80+Math.sin(a)*74,0,0)}circ(c,-16,-88,4,'#6a3a10');circ(c,16,-88,4,'#6a3a10');arcs(c,0,-74,24,.2,Math.PI-.2,'#6a3a10',3);c.fillStyle=hsl(HH,25,30);c.fillRect(-124,90,248,96);c.strokeStyle=GOLD;c.lineWidth=2;c.strokeRect(-124,90,248,96);for(let i=0;i<5;i++){const x=-100+i*50;ln(c,x,90,x,60,'#5aa05a',3);circ(c,x,56,12,'#ffd25a',GOLD,1.5);circ(c,x,56,4,'#6a3a10')}ell(c,0,70,58,26,0,'#f4f1ea',GOLD,1.5);circ(c,0,24,12,SKIN,GOLD,1.5);poly(c,[[-14,60],[-8,32],[8,32],[14,60]],'#e24a4a',GOLD,1.5);ln(c,-8,36,-30,8,SKIN,3);ln(c,8,36,30,8,SKIN,3);ln(c,30,8,30,-14,'#e24a4a',3);poly(c,[[30,-14],[56,-6],[30,2]],'#e24a4a')},
+c=>{poly(c,[[-30,-125],[56,-142],[78,-170],[78,-92],[56,-112],[-30,-112]],GOLD,GOLD2,2);rays(c,-10,-100,24,170,14,'rgba(255,241,189,.5)',2,Math.PI*.35);ell(c,-60,-130,26,20,-.4,'#fff',GOLD,1.5);poly(c,[[-76,-150],[-46,-122],[-44,-98],[-72,-100]],'#fff8e0',GOLD,1.5);circ(c,-60,-132,13,SKIN,GOLD,1.5);for(let i=0;i<3;i++){const x=-80+i*80;c.fillStyle=hsl(HH,18,30);c.fillRect(x-30,110,60,40);c.strokeStyle=GOLD;c.lineWidth=2;c.strokeRect(x-30,110,60,40);circ(c,x,50,13,SKIN,GOLD,1.5);poly(c,[[x-16,110],[x-10,66],[x+10,66],[x+16,110]],hsl(210,20,80),GOLD,1.5);ln(c,x-10,70,x-28,40,SKIN,4);ln(c,x+10,70,x+28,40,SKIN,4)}ln(c,60,-100,60,-20,'#caa46a',3);poly(c,[[60,-100],[96,-90],[60,-70]],'#fff',GOLD,1.5);ln(c,52,-88,68,-88,'#c03030',3);ln(c,60,-96,60,-80,'#c03030',3);for(let i=0;i<6;i++)ln(c,-110+i*44,180,-110+i*44,160,GOLD,2)},
+c=>{c.beginPath();c.ellipse(0,0,88,136,0,0,TAU);c.strokeStyle='#58b458';c.lineWidth=14;c.stroke();for(let i=0;i<28;i++){const a=i*TAU/28;ell(c,Math.cos(a)*88,Math.sin(a)*136,13,5,a+Math.PI/2+.6,'#7fd06a',GOLD,1)}c.beginPath();c.ellipse(0,0,100,150,0,0,TAU);c.strokeStyle=GOLD;c.lineWidth=2;c.stroke();ln(c,-18,-146,18,146,'#e24a4a',3);[[-92,-148],[92,-148],[-92,148],[92,148]].forEach((p,i)=>drawSuit(c,i,p[0],p[1],14));c.beginPath();c.moveTo(-38,50);c.bezierCurveTo(-60,-20,40,10,28,-64);c.strokeStyle='#ffd25a';c.lineWidth=6;c.stroke();circ(c,18,-66,15,SKIN,GOLD,1.5);poly(c,[[-10,12],[-16,-30],[8,-30],[20,10]],'#8a5ad0',GOLD,1.5);ln(c,24,-40,52,-76,'#fff',3);ln(c,-8,0,-52,-12,'#fff',3);ln(c,-12,30,-44,86,SKIN,5);ln(c,14,22,38,70,SKIN,5)}
+];
+
+function cardHue(c){return c.maj?250+(c.n%8)*14:[335,212,268,172][c.suit]}
+function foil(c){const g=c.createLinearGradient(0,0,CW,CH);g.addColorStop(0,'#f8ebc0');g.addColorStop(.25,'#b8975a');g.addColorStop(.5,'#fff3cf');g.addColorStop(.75,'#a9824a');g.addColorStop(1,'#f4e2ae');return g}
+function archPath(c,x,y,w,h,rt,rb){c.beginPath();c.moveTo(x+rt,y);c.arcTo(x+w,y,x+w,y+h,rt);c.arcTo(x+w,y+h,x,y+h,rb);c.arcTo(x,y+h,x,y,rb);c.arcTo(x,y,x+w,y,rt);c.closePath()}
+function flourish(c,x,y,sx,sy){c.save();c.translate(x,y);c.scale(sx,sy);c.beginPath();c.moveTo(0,26);c.bezierCurveTo(0,10,10,0,26,0);c.moveTo(0,15);c.bezierCurveTo(0,7,7,0,15,0);c.stroke();circ(c,6,6,2.4,'#f6e7b8');c.restore()}
+function diamond(c,x,y,r,f){poly(c,[[x,y-r],[x+r,y],[x,y+r],[x-r,y]],f)}
+function dust(c,r,n,w,h){for(let i=0;i<n;i++){const x=r()*w,y=r()*h,s=r();if(s>.95){const g=c.createRadialGradient(x,y,0,x,y,8);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x-8,y-8,16,16)}else{c.globalAlpha=.12+r()*.5;c.fillStyle='#fff';const z=.5+r()*1.1;c.fillRect(x,y,z,z)}}c.globalAlpha=1}
+function cardBody(c,h,h2,r,id){
+ c.save();rr(c,0,0,CW,CH,22);c.clip();
+ const bg=c.createLinearGradient(0,0,0,CH);bg.addColorStop(0,hsl(h,48,19));bg.addColorStop(.5,hsl(h2,46,10));bg.addColorStop(1,hsl(h,40,5));c.fillStyle=bg;c.fillRect(0,0,CW,CH);
+ for(let k=0;k<3;k++){const y0=CH*(.16+k*.28),hh=(h+k*40)%360,ag=c.createLinearGradient(0,y0-60,0,y0+70);ag.addColorStop(0,hsl(hh,80,55,0));ag.addColorStop(.5,hsl(hh,80,55,.17));ag.addColorStop(1,hsl(hh,80,55,0));c.fillStyle=ag;c.beginPath();c.moveTo(0,y0-60);for(let x=0;x<=CW;x+=16)c.lineTo(x,y0+Math.sin(x*.022+k*2+id)*28);c.lineTo(CW,y0+70);c.lineTo(0,y0+70);c.closePath();c.fill()}
+ dust(c,r,70,CW,CH);
+ for(let i=0;i<520;i++){c.fillStyle=i%2?'rgba(255,255,255,.035)':'rgba(0,0,0,.09)';c.fillRect(r()*CW,r()*CH,1.2,1.2)}
+ const vg=c.createRadialGradient(CW/2,CH/2,CH*.25,CW/2,CH/2,CH*.68);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.6)');c.fillStyle=vg;c.fillRect(0,0,CW,CH);
+ c.restore();
+}
+function cardFrame(c){
+ const f=foil(c);c.strokeStyle=f;c.lineWidth=3.2;rr(c,9,9,CW-18,CH-18,17);c.stroke();
+ c.globalAlpha=.7;c.lineWidth=1;rr(c,16,16,CW-32,CH-32,12);c.stroke();c.globalAlpha=1;
+ c.lineWidth=1.5;for(const[x,y,sx,sy]of[[19,19,1,1],[CW-19,19,-1,1],[19,CH-19,1,-1],[CW-19,CH-19,-1,-1]])flourish(c,x,y,sx,sy);
+ diamond(c,9,CH/2,5,f);diamond(c,CW-9,CH/2,5,f);
+}
+function holo(c){
+ c.save();rr(c,0,0,CW,CH,22);c.clip();c.globalCompositeOperation='screen';
+ const g=c.createLinearGradient(0,0,CW,CH);g.addColorStop(0,'rgba(255,120,200,0)');g.addColorStop(.3,'rgba(120,200,255,.09)');g.addColorStop(.5,'rgba(255,255,255,.15)');g.addColorStop(.7,'rgba(255,210,120,.08)');g.addColorStop(1,'rgba(180,120,255,0)');c.fillStyle=g;c.fillRect(0,0,CW,CH);c.restore();
+}
+function renderFace(card,sc){
+ const cn=document.createElement('canvas');cn.width=CW*sc;cn.height=CH*sc;const c=cn.getContext('2d');c.scale(sc,sc);
+ HH=cardHue(card);const h=HH,h2=(h+38)%360,r=mulberry(card.id*977+13),f=foil(c);
+ cardBody(c,h,h2,r,card.id);cardFrame(c);
+ c.textAlign='center';c.textBaseline='middle';
+ circ(c,CW/2,42,23,'rgba(0,0,0,.45)',f,1.6);circ(c,CW/2,42,18,null,'rgba(246,231,184,.35)',.8);
+ c.fillStyle='#fff1bd';c.font='600 21px Georgia,serif';
+ let lb;if(card.maj)lb=roman(card.n);else lb=card.rank===0?'A':card.rank<10?String(card.rank+1):['Pg','Kn','Q','K'][card.rank-10];
+ c.fillText(lb,CW/2,43);
+ for(const sd of[-1,1]){const x0=CW/2+sd*30,x1=CW/2+sd*96;c.strokeStyle=f;c.lineWidth=1;c.beginPath();c.moveTo(x0,42);c.lineTo(x1,42);c.stroke();diamond(c,x1+sd*7,42,3.6,f);
+  if(card.maj)poly(c,stp(CW/2+sd*128,42,8,3.4,4,-Math.PI/2),f);else drawSuit(c,card.suit,CW/2+sd*128,42,10)}
+ c.save();archPath(c,34,70,252,372,56,14);
+ const wg=c.createLinearGradient(0,70,0,442);wg.addColorStop(0,hsl(h,50,8,.92));wg.addColorStop(.6,hsl(h2,52,13,.92));wg.addColorStop(1,hsl(h,55,19,.92));c.fillStyle=wg;c.fill();c.clip();c.translate(160,256);
+ const ag=c.createRadialGradient(0,0,6,0,0,190);ag.addColorStop(0,hsl(h,90,62,.42));ag.addColorStop(.5,hsl(h,80,45,.16));ag.addColorStop(1,hsl(h,80,40,0));c.fillStyle=ag;c.fillRect(-130,-190,260,380);
+ for(const rad of[70,104,138])circ(c,0,0,rad,null,hsl(h,80,78,.13),1);
+ rays(c,0,0,46,200,32,hsl(h,85,80,.07),1.4,card.id);
+ c.shadowColor=hsl(h,95,74,.8);c.shadowBlur=9;
+ if(card.maj)EM[card.n](c);
+ else if(card.rank>=10)courtFigure(c,card.suit,card.rank);
+ else{const n=card.rank+1,z=n===1?66:n<=3?34:n<=6?30:26;
+  if(n===1)rays(c,0,0,80,150,20,hsl(h,70,75,.45),1.5);
+  for(const p of PIPS[n]){c.save();c.translate(p[0]*64,p[1]*140);if(p[1]>0&&n>1)c.rotate(card.suit===3?0:Math.PI);drawSuit(c,card.suit,0,0,z);c.restore()}}
+ c.shadowBlur=0;c.restore();
+ c.strokeStyle=f;c.lineWidth=2;archPath(c,34,70,252,372,56,14);c.stroke();c.globalAlpha=.45;c.lineWidth=.8;archPath(c,40,76,240,360,50,10);c.stroke();c.globalAlpha=1;
+ c.strokeStyle=f;c.lineWidth=1;c.beginPath();c.moveTo(60,455);c.lineTo(138,455);c.moveTo(182,455);c.lineTo(260,455);c.stroke();diamond(c,160,455,4.5,f);
+ rr(c,36,462,248,70,13);c.fillStyle='rgba(0,0,0,.38)';c.fill();c.strokeStyle=f;c.lineWidth=1.2;c.stroke();
+ let fs=23;c.font='600 '+fs+'px Georgia,serif';while(c.measureText(card.en).width>228&&fs>13){fs--;c.font='600 '+fs+'px Georgia,serif'}
+ c.shadowColor='rgba(255,230,160,.55)';c.shadowBlur=7;c.fillStyle='#fff1bd';c.fillText(card.en,CW/2,498);c.shadowBlur=0;
+ holo(c);
+ return cn;
+}
+function renderBack(sc){
+ const cn=document.createElement('canvas');cn.width=CW*sc;cn.height=CH*sc;const c=cn.getContext('2d');c.scale(sc,sc);
+ const r=mulberry(4242),f=foil(c),cx=CW/2,cy=CH/2;
+ c.save();rr(c,0,0,CW,CH,22);c.clip();
+ const bg=c.createLinearGradient(0,0,CW,CH);bg.addColorStop(0,'#341a6e');bg.addColorStop(.5,'#170a38');bg.addColorStop(1,'#080418');c.fillStyle=bg;c.fillRect(0,0,CW,CH);
+ for(let k=0;k<3;k++){const gg=c.createRadialGradient(r()*CW,r()*CH,0,CW*.5,CH*.5,CH*.5);const x=r()*CW,y=r()*CH,rg=c.createRadialGradient(x,y,0,x,y,170);rg.addColorStop(0,hsl(250+k*30,80,50,.22));rg.addColorStop(1,hsl(250+k*30,80,50,0));c.fillStyle=rg;c.fillRect(0,0,CW,CH)}
+ c.lineWidth=1;for(let i=-CH;i<CW+CH;i+=24){ln(c,i,0,i+CH,CH,'rgba(246,231,184,.07)',1);ln(c,i+CH,0,i,CH,'rgba(246,231,184,.07)',1)}
+ dust(c,r,90,CW,CH);
+ const cg=c.createRadialGradient(cx,cy,10,cx,cy,170);cg.addColorStop(0,'rgba(170,130,255,.55)');cg.addColorStop(1,'rgba(170,130,255,0)');c.fillStyle=cg;c.fillRect(0,0,CW,CH);
+ const vg=c.createRadialGradient(cx,cy,CH*.25,cx,cy,CH*.68);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=vg;c.fillRect(0,0,CW,CH);
+ c.restore();cardFrame(c);
+ rays(c,cx,cy,40,150,48,'rgba(246,231,184,.1)',1);
+ circ(c,cx,cy,124,'rgba(8,3,24,.55)',f,1.8);circ(c,cx,cy,112,null,'rgba(246,231,184,.5)',.9);
+ for(let i=0;i<12;i++){const a=i*TAU/12-Math.PI/2,x=cx+Math.cos(a)*118,y=cy+Math.sin(a)*118;if(i%3===0)circ(c,x,y,6.5,'#fff1bd');else if(i%3===1){circ(c,x,y,6.5,'rgba(255,241,189,.25)',f,1);crescent(c,x,y,5.5,'#fff1bd')}else diamond(c,x,y,5.5,f)}
+ poly(c,stp(cx,cy,100,60,12,-Math.PI/2),'rgba(160,120,255,.16)',f,1.4);
+ for(let i=0;i<16;i++){const a=i*TAU/16;ell(c,cx+Math.cos(a)*68,cy+Math.sin(a)*68,26,7,a,'rgba(246,231,184,.07)','rgba(246,231,184,.55)',.9)}
+ poly(c,stp(cx,cy,64,34,8,0),'rgba(120,80,230,.3)',f,1.2);
+ circ(c,cx,cy,34,'#1b0d42',f,2);circ(c,cx,cy,28,null,'rgba(246,231,184,.45)',.8);
+ c.shadowColor='rgba(255,230,160,.8)';c.shadowBlur=10;crescent(c,cx-5,cy,17,'#fff1bd');poly(c,stp(cx+10,cy-8,7,2.8,4,-Math.PI/2),'#fff8dc');c.shadowBlur=0;
+ for(const[x,y]of[[cx,52],[cx,CH-52]]){diamond(c,x,y,8,f);circ(c,x,y,13,null,f,1)}
+ for(const[x,y]of[[52,cy],[CW-52,cy]]){diamond(c,x,y,7,f)}
+ holo(c);
+ return cn;
+}
+
+const cv=$('cv'),g=cv.getContext('2d');
+const S={lang:'en',topic:'general',time:'any',name:'',spread:'3',phase:'idle',cards:[],q:'',sel:-1,hover:-1,t0:0,autoRun:false,nextFlip:0,finishAt:0,onDone:null,manual:true,fan:null,picked:[],tray:[],order:[]};
+let cssW=800,cssH=600,DPR=1,stage={x:0,y:0,w:800,h:600,cx:400,cy:300},LY={cw:100,ch:175,slots:[],deck:{x:400,y:300}};
+let STARS=[],NEB=[],PARTS=[],INS={t:80,r:0,l:0,b:0};
+const faceCache=new Map();let backCache=null;
+const nOf=()=>S.spread==='1'?1:S.spread==='3'?3:10;
+const tr=k=>T[S.lang][k];
+function imgScale(){return Math.min(2,Math.max(1,Math.ceil(LY.ch*DPR/CH)))}
+function faceImg(card){const sc=imgScale(),k=card.id+'@'+sc;let v=faceCache.get(k);if(!v){v=renderFace(card,sc);faceCache.set(k,v);if(faceCache.size>40)faceCache.delete(faceCache.keys().next().value)}return v}
+function backImg(){const sc=imgScale();if(!backCache||backCache.sc!==sc)backCache={sc,img:renderBack(sc)};return backCache.img}
+function layout(){
+ const n=nOf(),pad=14,x0=pad+INS.l,y0=pad+INS.t,w=Math.max(120,cssW-pad*2-INS.l-INS.r),h=Math.max(120,cssH-pad*2-INS.t-INS.b),R=CW/CH;
+ stage={x:x0,y:y0,w,h,cx:x0+w/2,cy:y0+h/2};
+ let ch;if(n===1)ch=Math.min(h*.7,w*.55/R);else if(n===3)ch=Math.min(h*.6,w*.27/R);else ch=Math.min(h*.205,(w*.94-50)/2.75);
+ const cw=ch*R,sl=[];
+ if(n===1)sl.push({x:stage.cx,y:stage.cy+10,r:0});
+ else if(n===3){const gp=cw*1.25;for(let i=0;i<3;i++)sl.push({x:stage.cx+(i-1)*gp,y:stage.cy+10,r:0})}
+ else{
+  const d=(ch+cw)/2+12,crossW=2*d+cw,tot=crossW+34+cw,mx=stage.x+(w-tot)/2,cx=mx+crossW/2,sx=mx+crossW+34+cw/2;
+  const top=y0+ch/2+10,bot=y0+h-ch/2-30,step=(bot-top)/3,mid=(top+bot)/2;
+  sl.push({x:cx,y:mid,r:0},{x:cx,y:mid,r:Math.PI/2},{x:cx,y:mid+step,r:0},{x:cx-d,y:mid,r:0},{x:cx,y:mid-step,r:0},{x:cx+d,y:mid,r:0});
+  for(let k=0;k<4;k++)sl.push({x:sx,y:bot-k*step,r:0});
+ }
+ LY={cw,ch,slots:sl,deck:{x:stage.cx,y:stage.cy}};
+ S.cards.forEach((o,i)=>{o.tx=sl[i].x;o.ty=sl[i].y;o.rot=sl[i].r});
+}
+function makeBG(){
+ const n=clamp(Math.round(cssW*cssH/1700),220,1000);STARS=[];const R=mulberry(7);
+ for(let i=0;i<n;i++){const big=R()<.05;STARS.push({x:R()*cssW,y:R()*cssH,z:big?1.8+R()*1.2:.5+R()*1.0,a:big?1:.3+R()*.6,sp:.4+R()*1.8,ph:R()*6.28,c:['#fff','#fff','#d9d0ff','#cfe0ff','#e9d9ff'][(R()*5)|0],big})}
+ NEB=[{x:.2,y:.3,r:.55,h:268,s:.07,p:0},{x:.8,y:.25,r:.5,h:255,s:.06,p:2},{x:.5,y:.85,r:.6,h:285,s:.05,p:4},{x:.85,y:.8,r:.4,h:245,s:.08,p:1}];
+}
+function resize(){
+ const W=innerWidth,H=innerHeight,wide=W>=900,pw=wide&&S.phase!=='idle'&&S.phase!=='picking'?350:0,dockH=($('dock').offsetHeight||56)+16;
+ const rat={'9:16':9/16,'16:9':16/9,'1:1':1}[$('fmt').value];let w=W,h=H;
+ if(rat){if(W/H>rat){h=H;w=H*rat}else{w=W;h=W/rat}}
+ w=Math.max(200,Math.floor(w));h=Math.max(200,Math.floor(h));DPR=Math.min(2,window.devicePixelRatio||1);
+ const left=Math.floor((W-w)/2),top=Math.floor((H-h)/2);
+ cv.style.left=left+'px';cv.style.top=top+'px';cv.style.width=w+'px';cv.style.height=h+'px';
+ cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);cssW=w;cssH=h;
+ INS={t:Math.max(0,54-top),r:Math.max(0,left+w-(W-pw)+(pw?8:0)),l:0,b:Math.max(0,top+h-(H-dockH)+8)};
+ makeBG();layout();if(S.phase==='picking')fanLayout();
+}
+function drawBG(now){
+ const t=now/1000;
+ const gr=g.createLinearGradient(0,0,0,cssH);gr.addColorStop(0,'#0b0619');gr.addColorStop(.6,'#08041a');gr.addColorStop(1,'#030109');g.fillStyle=gr;g.fillRect(0,0,cssW,cssH);
+ for(const nb of NEB){const x=nb.x*cssW+Math.sin(t*nb.s+nb.p)*cssW*.05,y=nb.y*cssH+Math.cos(t*nb.s*.8+nb.p)*cssH*.05,r=nb.r*Math.max(cssW,cssH),rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,hsl(nb.h,60,30,.2));rg.addColorStop(1,hsl(nb.h,60,30,0));g.fillStyle=rg;g.fillRect(0,0,cssW,cssH)}
+ for(const s of STARS){g.globalAlpha=Math.min(1,s.a*(.25+.75*(.5+.5*Math.sin(t*s.sp+s.ph))));g.fillStyle=s.c;g.fillRect(s.x,s.y,s.z,s.z);if(s.big){g.globalAlpha*=.35;g.fillRect(s.x-s.z*3,s.y+s.z*.35,s.z*7,s.z*.3);g.fillRect(s.x+s.z*.35,s.y-s.z*3,s.z*.3,s.z*7)}}
+ g.globalAlpha=1;
+ const R=Math.min(stage.w,stage.h)*.5;g.save();g.translate(stage.cx,stage.cy);g.rotate(t*.02);g.strokeStyle='rgba(190,165,255,.16)';g.lineWidth=1;
+ for(const k of[1,.93,1.05]){g.beginPath();g.arc(0,0,R*k,0,TAU);g.stroke()}
+ for(let i=0;i<72;i++){const a=i*TAU/72,l=i%6===0?.06:.025;g.beginPath();g.moveTo(Math.cos(a)*R*.93,Math.sin(a)*R*.93);g.lineTo(Math.cos(a)*R*(.93-l),Math.sin(a)*R*(.93-l));g.stroke()}
+ for(let i=0;i<12;i++){const a=i*TAU/12;g.beginPath();g.arc(Math.cos(a)*R*.99,Math.sin(a)*R*.99,R*.012+1,0,TAU);g.fillStyle='rgba(190,165,255,.3)';g.fill()}
+ g.strokeStyle='rgba(190,165,255,.08)';for(let k=0;k<2;k++){g.beginPath();for(let i=0;i<3;i++){const a=i*TAU/3+k*Math.PI/3-Math.PI/2;i?g.lineTo(Math.cos(a)*R*.9,Math.sin(a)*R*.9):g.moveTo(Math.cos(a)*R*.9,Math.sin(a)*R*.9)}g.closePath();g.stroke()}
+ g.restore();
+}
+function cardShadow(glow){if(glow){g.shadowColor='rgba(190,165,255,'+glow+')';g.shadowBlur=26}else{g.shadowColor='rgba(0,0,0,.6)';g.shadowBlur=14}g.shadowOffsetY=glow?0:6}
+function drawBackAt(x,y,rot,sx,glow){const{cw,ch}=LY;g.save();g.translate(x,y);g.rotate(rot);g.scale(sx,1);cardShadow(glow);g.imageSmoothingQuality='high';g.drawImage(backImg(),-cw/2,-ch/2,cw,ch);g.restore()}
+function drawDeck(now,alpha){
+ const{cw,ch,deck}=LY;g.globalAlpha=alpha;
+ for(let k=9;k>=0;k--)drawBackAt(deck.x-k*.9,deck.y-k*1.3,(k%3-1)*.012,1,0);
+ g.globalAlpha=1;
+}
+function drawShuffle(now){
+ const t=(now-S.t0)/1000,env=Math.sin(clamp(t/2.5,0,1)*Math.PI),{deck}=LY;
+ for(let i=0;i<14;i++){const ph=i*.55,sd=i%2?1:-1;const x=deck.x+sd*Math.abs(Math.sin(t*3.4+ph))*LY.cw*.75*env,y=deck.y+Math.cos(t*2.6+ph*1.3)*LY.ch*.07*env-i*.6,rot=Math.sin(t*4+ph)*.32*env+sd*.06*env;drawBackAt(x,y,rot,1,0)}
+}
+function posLabel(i){const l=POS[nOf()][S.lang];return l[i]}
+function drawSlots(now){
+ const n=nOf(),{cw,ch,slots}=LY;g.save();g.setLineDash([6,6]);g.lineWidth=1.2;g.strokeStyle='rgba(190,165,255,.32)';
+ slots.forEach((s,i)=>{g.save();g.translate(s.x,s.y);g.rotate(s.r);rr(g,-cw/2,-ch/2,cw,ch,10);g.stroke();g.restore()});g.restore();
+ g.textAlign='center';g.textBaseline='middle';
+ slots.forEach((s,i)=>{if(n===10){const bx=s.x-(i===1?0:cw/2)+(i===1?-ch/2+0:0);return}
+  g.font='600 '+Math.max(12,Math.min(18,cw*.13))+'px '+FONT;g.fillStyle='rgba(190,165,255,.85)';g.fillText(posLabel(i),s.x,s.y-ch/2-14)});
+}
+function drawBadges(){
+ if(nOf()!==10)return;const{cw,ch,slots}=LY;g.font='700 12px '+FONT;g.textAlign='center';g.textBaseline='middle';
+ slots.forEach((s,i)=>{const bx=i===1?s.x+ch/2-12:s.x-cw/2+12,by=i===1?s.y-cw/2+12:s.y-ch/2+12;g.beginPath();g.arc(bx,by,10,0,TAU);g.fillStyle='rgba(20,10,50,.85)';g.fill();g.strokeStyle='#cdbcff';g.lineWidth=1.2;g.stroke();g.fillStyle='#efe6ff';g.fillText(String(i+1),bx,by+.5)});
+}
+function drawCardObj(o,i,now){
+ const{cw,ch,deck}=LY,dp=clamp((now-o.t0)/820,0,1);if(now<o.t0)return;
+ const from=o.from&&S.tray[o.from.i]||deck,k0=o.from?lerp(S.trayH/ch,1,easeOut(dp)):1;const e=easeOut(dp);let x=lerp(from.x,o.tx,e),y=lerp(from.y,o.ty,e),rot=o.rot*e+(1-e)*(i%2?.5:-.5);
+ const f=o.flipAt===null?0:easeIO(clamp((now-o.flipAt)/650,0,1)),face=f>=.5,sx=Math.abs(Math.cos(f*Math.PI)),lift=1+.1*Math.sin(f*Math.PI)+(S.hover===i&&o.flipAt===null?.04:0);
+ if(S.hover===i&&o.flipAt===null)y-=5;
+ const glow=o.revealed?.28+.12*Math.sin(now/500+i)+(S.sel===i?.35:0):0;
+ g.save();g.translate(x,y);g.rotate(rot);g.scale(Math.max(.02,sx)*lift*k0,lift*k0);if(face&&o.rev)g.rotate(Math.PI);cardShadow(glow);g.imageSmoothingQuality='high';g.drawImage(face?faceImg(o.card):backImg(),-cw/2,-ch/2,cw,ch);g.restore();
+ if(S.sel===i&&o.revealed){g.save();g.translate(x,y);g.rotate(rot);g.strokeStyle='rgba(225,212,255,'+(.6+.3*Math.sin(now/260))+')';g.lineWidth=2.5;rr(g,-cw/2-4,-ch/2-4,cw+8,ch+8,12);g.stroke();g.restore()}
+}
+function drawCaptions(){
+ if(nOf()===10){g.font='600 '+Math.max(11,Math.min(15,LY.cw*.17))+'px '+FONT}else g.font='600 '+Math.max(13,Math.min(20,LY.cw*.1))+'px '+FONT;
+ g.textAlign='center';g.textBaseline='middle';
+ S.cards.forEach((o,i)=>{if(!o.revealed||(nOf()===10&&i===1))return;const s=LY.slots[i],nm=o.card.en,t=nm+(o.rev?(' (rev.)'):'');g.fillStyle=o.rev?'#ffb8b8':'#ece4ff';g.fillText(t,s.x,s.y+LY.ch/2+(nOf()===10?14:20),LY.cw*1.5)});
+}
+function burst(o){
+ const x=o.tx,y=o.ty,r=mulberry((Math.random()*1e9)|0);
+ for(let i=0;i<70;i++){const a=r()*TAU,v=40+r()*200;PARTS.push({x:x+(r()-.5)*LY.cw,y:y+(r()-.5)*LY.ch,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,l:0,m:.8+r()*1.1,z:1+r()*2.6})}
+}
+function drawParts(dt){
+ g.globalCompositeOperation='lighter';
+ for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.l+=dt;if(p.l>p.m){PARTS.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.98;p.vy=p.vy*.98+30*dt;const a=1-p.l/p.m;g.globalAlpha=a;g.fillStyle='#e6d9ff';g.beginPath();g.arc(p.x,p.y,p.z*(.5+a),0,TAU);g.fill()}
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';
+}
+/* ---------- minimal scene + arc spread for manual picking ---------- */
+let SPRITE=null;
+const fanSpot=k=>(k*31+7)%78;/* where the k-th card of the shuffled deck lies in the arc */
+function drawCalm(now){
+ const t=now/1000,bg=g.createLinearGradient(0,0,0,cssH);bg.addColorStop(0,'#120a22');bg.addColorStop(1,'#07040d');g.fillStyle=bg;g.fillRect(0,0,cssW,cssH);
+ const r=Math.max(cssW,cssH)*.6,gl=g.createRadialGradient(stage.cx,stage.cy,0,stage.cx,stage.cy,r);gl.addColorStop(0,'rgba(116,82,190,'+(.2+.025*Math.sin(t*.7))+')');gl.addColorStop(1,'rgba(116,82,190,0)');g.fillStyle=gl;g.fillRect(0,0,cssW,cssH);
+ g.fillStyle='#e9dfff';for(let i=0;i<STARS.length;i+=9){const s=STARS[i];g.globalAlpha=.1+.14*(.5+.5*Math.sin(t*s.sp*.6+s.ph));g.fillRect(s.x,s.y,1.2,1.2)}g.globalAlpha=1;
+}
+function fanSprite(w,h){
+ const key=w.toFixed(1)+'@'+DPR;if(SPRITE&&SPRITE.key===key)return SPRITE;
+ const p=14,n=document.createElement('canvas');n.width=Math.round((w+p*2)*DPR);n.height=Math.round((h+p*2)*DPR);
+ const c=n.getContext('2d');c.scale(DPR,DPR);c.shadowColor='rgba(0,0,0,.65)';c.shadowBlur=9*DPR;c.shadowOffsetX=-3*DPR;c.imageSmoothingQuality='high';c.drawImage(backImg(),p,p,w,h);
+ return SPRITE={key,img:n,p,w,h};
+}
+/* points spaced evenly along a half ellipse that opens downward; a = the card's tilt */
+function arcPoints(n,rx,ry,th){
+ const M=240,P=[],L=[0];
+ for(let i=0;i<=M;i++){const a=-th+2*th*i/M;P.push([rx*Math.sin(a),ry*(1-Math.cos(a))]);if(i)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]))}
+ let q=1;return[...Array(n)].map((_,k)=>{const d=n>1?L[M]*k/(n-1):L[M]/2;while(q<M&&L[q]<d)q++;const f=(d-L[q-1])/(L[q]-L[q-1]||1),x=lerp(P[q-1][0],P[q][0],f),y=lerp(P[q-1][1],P[q][1],f);return{x,y,a:Math.atan2(P[q][1]-P[q-1][1],P[q][0]-P[q-1][0])}});
+}
+function fanLayout(){
+ if(!S.fan)return;const n=nOf(),{x,y,w,h}=stage,wide=w>=700;
+ const fh=clamp(Math.min(h*(wide?.23:.17),w*.3),70,180),fw=fh*CW/CH,half=Math.max(60,w/2-fh*(wide?.52:.42));
+ const th=wide?1.36:.92,oneLen=2*th*(half/Math.sin(th)+Math.min(h*.45,half*.8)/(1-Math.cos(th)))/2;
+ const rows=wide?(oneLen/77>=14?1:2):clamp(Math.ceil(78*17/(half*2.3)),3,4),per=Math.ceil(78/rows);
+ const drop=rows===1?Math.min(h*.48,half*.8):Math.min(h*(wide?.24:.11),half*(wide?.5:.42)),rx=half/Math.sin(th),ry=drop/(1-Math.cos(th)),gap=fh*(wide?.66:.7);
+ const top=y+fh/2+22,arcs=[...Array(rows)].map((_,r)=>arcPoints(r===rows-1?78-per*(rows-1):per,rx,ry,th));
+ /* chosen cards rest inside the arc */
+ const trayH=Math.min(h*.22,190,((w-24)/n-6)*CH/CW),trayW=trayH*CW/CH,tg=n>1?Math.min(trayW*1.3,(w-trayW)/(n-1)):0;
+ const ty=y+h-trayH/2-(wide?34:42);
+ S.tray=[...Array(n)].map((_,i)=>({x:stage.cx+(i-(n-1)/2)*tg,y:ty}));
+ const low=top+drop*(rows===1?.55:1)+(rows-1)*gap+fh/2;
+ S.msgY=clamp((low+ty-trayH/2)/2,y+20,ty-trayH/2-18);
+ S.fw=fw;S.fh=fh;S.trayW=trayW;S.trayH=trayH;
+ S.fan.forEach((o,k)=>{const j=fanSpot(k),row=Math.floor(j/per),p=arcs[row][j-row*per];o.j=j;o.x=stage.cx+p.x;o.y=top+row*gap+p.y;o.r=p.a;if(o.l===undefined)o.l=0});
+ S.order=[...Array(78).keys()].sort((a,b)=>S.fan[a].j-S.fan[b].j);
+}
+function startPicking(now){
+ S.fan=pickCards(78).map(c=>({card:c.card,rev:c.rev,picked:false,x:0,y:0,r:0,j:0,l:0}));
+ S.picked=[];S.phase='picking';S.t0=now;S.hover=-1;S.nextPick=now+1600;S.doneAt=0;fanLayout();
+ for(let i=0;i<10;i++)setTimeout(swish,i*100);
+}
+function fanHit(px,py){
+ for(let q=77;q>=0;q--){const k=S.order[q],o=S.fan[k];if(o.picked)continue;const dx=px-o.x,dy=py-o.y,a=-o.r,x=dx*Math.cos(a)-dy*Math.sin(a),y=dx*Math.sin(a)+dy*Math.cos(a);if(Math.abs(x)<=S.fw/2&&Math.abs(y)<=S.fh/2)return k}
+ return -1;
+}
+function pickOne(k){
+ const o=S.fan&&S.fan[k];if(S.phase!=='picking'||!o||o.picked||S.picked.length>=nOf()||performance.now()<S.t0+1200)return;
+ ensureAudio();o.picked=true;o.at=performance.now();S.picked.push(k);S.hover=-1;swish();chime(S.picked.length-1);
+ if(S.picked.length===nOf())S.doneAt=o.at+1100;
+}
+function finishPicking(now){
+ const p=S.picked.map(k=>S.fan[k]);
+ S.cards=p.map((o,i)=>({card:o.card,rev:o.rev,tx:LY.slots[i].x,ty:LY.slots[i].y,rot:LY.slots[i].r,t0:now+i*130,flipAt:null,revealed:false,from:{i}}));
+ S.gone=now;S.phase='dealing';S.sel=-1;S.hover=-1;S.cards.forEach((o,i)=>setTimeout(swish,i*130));renderPanel();
+}
+function drawFan(now,fade){
+ const sp=fanSprite(S.fw,S.fh),t=now-S.t0,fading=fade!==undefined;
+ const hj=S.hover>=0&&S.fan[S.hover]?S.fan[S.hover].j:-99;
+ g.imageSmoothingQuality='high';
+ S.order.forEach(k=>{const o=S.fan[k];if(o.picked)return;
+  /* cards sweep in one after another, left to right */
+  const e=fading?1:easeOut(clamp((t-o.j*11)/560,0,1)),d=Math.abs(o.j-hj);
+  o.l+=((k===S.hover?1:d===1?.28:d===2?.1:0)-o.l)*.22;
+  const out=o.l*S.fh*.2+(fading?(1-fade)*40:0);
+  g.save();g.globalAlpha=(fading?fade:1)*clamp(e*3,0,1);
+  g.translate(lerp(stage.cx,o.x,e)+Math.sin(o.r)*out,lerp(o.y+S.fh*.9,o.y,e)-Math.cos(o.r)*out);g.rotate(o.r*e);g.scale(1+o.l*.08,1+o.l*.08);
+  g.drawImage(sp.img,-sp.w/2-sp.p,-sp.h/2-sp.p,sp.w+sp.p*2,sp.h+sp.p*2);
+  if(o.l>.05){g.shadowColor='rgba(215,190,255,'+o.l+')';g.shadowBlur=22;g.strokeStyle='rgba(238,226,255,'+o.l+')';g.lineWidth=1.4;rr(g,-sp.w/2,-sp.h/2,sp.w,sp.h,sp.w*.07);g.stroke()}
+  g.restore()});
+}
+function drawPicking(now){
+ const n=nOf(),tw=S.trayW,th=S.trayH,done=S.picked.length;
+ S.tray.forEach((s,i)=>{g.save();g.lineWidth=1;g.strokeStyle=i===done?'rgba(220,200,255,'+(.6+.3*Math.sin(now/300))+')':'rgba(190,165,255,.2)';rr(g,s.x-tw/2,s.y-th/2,tw,th,8);g.stroke();g.restore();
+  g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(205,190,245,'+(i===done?.95:.5)+')';g.font='500 '+Math.max(11,Math.min(14,tw*.15))+'px '+FONT;
+  g.fillText(n===10?String(i+1):posLabel(i),s.x,s.y+th/2+15,n===1?220:tw*1.25)});
+ drawFan(now);
+ S.picked.forEach((k,i)=>{const o=S.fan[k],s=S.tray[i],e=easeIO(clamp((now-o.at)/700,0,1)),w=lerp(S.fw,tw,e),h=w*CH/CW;
+  g.save();g.translate(lerp(o.x,s.x,e),lerp(o.y,s.y,e));g.rotate(o.r*(1-e));cardShadow(.4);g.drawImage(backImg(),-w/2,-h/2,w,h);g.restore()});
+ if(done<n){const msg=n===1?'Choose one card':'Choose your “'+posLabel(done)+'” card';
+  g.save();g.direction='ltr';g.font='500 '+Math.max(14,Math.min(20,cssW*.024))+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(236,228,255,.92)';g.fillText(msg,stage.cx,S.msgY,stage.w);
+  if(n>1){g.direction='ltr';g.font='500 12px '+FONT;g.fillStyle='rgba(190,165,255,.6)';g.fillText(done+' / '+n,stage.cx,S.msgY+22)}g.restore()}
+}
+function updatePicking(now){
+ if(S.doneAt){if(now>S.doneAt)finishPicking(now)}
+ else if(S.autoRun&&now>S.nextPick){pickOne(S.picked.length?S.fan.findIndex(o=>!o.picked):0);S.nextPick=now+700}
+}
+function setManual(v){S.manual=v;resize()}
+
+let last=performance.now();
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;update(now);
+ g.setTransform(DPR,0,0,DPR,0,0);if(S.manual)drawCalm(now);else drawBG(now);
+ if(S.phase==='picking')drawPicking(now);
+ else if(S.phase==='idle'){drawDeck(now,1);g.font='500 '+Math.max(13,Math.min(18,cssW*.022))+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(190,165,255,'+(.6+.3*Math.sin(now/600))+')';g.fillText(tr('hint'),stage.cx,LY.deck.y+LY.ch/2+34)}
+ else if(S.phase==='shuffling')drawShuffle(now);
+ else{
+  drawSlots(now);
+  if(S.manual&&S.fan&&S.gone&&now<S.gone+450)drawFan(now,1-(now-S.gone)/450);
+  const lastT0=S.cards.length?S.cards[S.cards.length-1].t0:0;
+  if(!S.manual&&now<lastT0+300)drawDeck(now,clamp((lastT0+300-now)/300,0,1));
+  S.cards.forEach((o,i)=>drawCardObj(o,i,now));drawBadges();drawCaptions();
+  if((S.phase==='ready')&&!S.autoRun&&S.cards.every(o=>o.flipAt===null)){g.font='500 '+Math.max(12,Math.min(16,cssW*.02))+'px '+FONT;g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(190,165,255,'+(.55+.3*Math.sin(now/500))+')';g.fillText(tr('tap'),stage.cx,stage.y+stage.h-8)}
+ }
+ drawParts(dt);
+ requestAnimationFrame(frame);
+}
+function update(now){
+ if(S.phase==='shuffling'&&now-S.t0>2500){if(S.manual){startPicking(now);renderPanel()}else deal(now)}
+ if(S.phase==='picking')updatePicking(now);
+ if(S.phase==='dealing'&&S.cards.length&&now>S.cards[S.cards.length-1].t0+820){S.phase='ready';if(S.autoRun)S.nextFlip=now+700}
+ if(S.autoRun&&(S.phase==='ready'||S.phase==='revealed')){
+  const idx=S.cards.findIndex(o=>o.flipAt===null);
+  if(idx>=0){if(now>=S.nextFlip){reveal(idx);S.nextFlip=now+2300}}
+  else if(S.cards.every(o=>o.revealed)){if(!S.finishAt)S.finishAt=now+3000;else if(now>S.finishAt){S.autoRun=false;S.finishAt=0;const f=S.onDone;S.onDone=null;if(f)f()}}
+ }
+}
+function pickCards(count){
+ const q=$('q').value.trim().toLowerCase(),d=new Date(),ds=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+ let seed;if($('cStable').checked)seed=hashStr(q+'|'+ds+'|'+S.spread);else{const a=new Uint32Array(1);(window.crypto||{getRandomValues:x=>{x[0]=(Math.random()*4294967295)>>>0}}).getRandomValues(a);seed=a[0]}
+ const rnd=mulberry(seed),idx=DECK.map((_,i)=>i);
+ for(let i=idx.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+ return idx.slice(0,count||nOf()).map(i=>({card:DECK[i],rev:rnd()<.3}));
+}
+function deal(now){
+ const p=pickCards();S.cards=p.map((x,i)=>({card:x.card,rev:x.rev,tx:LY.slots[i].x,ty:LY.slots[i].y,rot:LY.slots[i].r,t0:now+i*330,flipAt:null,revealed:false}));
+ S.phase='dealing';S.sel=-1;S.hover=-1;S.cards.forEach((o,i)=>setTimeout(swish,i*330));renderPanel();
+}
+function startDraw(auto,onDone){
+ if(S.phase==='shuffling'||S.phase==='dealing')return false;
+ ensureAudio();S.manual=$('cPick').checked;S.gone=0;S.fan=null;$('panel').classList.remove('open');S.q=$('q').value.trim();S.cards=[];S.sel=-1;S.phase='shuffling';S.t0=performance.now();S.autoRun=!!auto;S.finishAt=0;S.onDone=onDone||null;S.nextFlip=0;
+ for(let i=0;i<12;i++)setTimeout(swish,i*190);renderPanel();resize();return true;
+}
+function reveal(i){
+ const o=S.cards[i];if(!o||o.flipAt!==null||performance.now()<o.t0+800)return;
+ ensureAudio();o.flipAt=performance.now();
+ setTimeout(()=>{o.revealed=true;burst(o);chime(i);if(S.cards.every(c=>c.revealed)){S.phase='revealed';if(innerWidth<900)$('panel').classList.add('open')}S.sel=i;renderPanel()},330);
+}
+function hit(px,py){
+ for(let i=S.cards.length-1;i>=0;i--){const o=S.cards[i];if(performance.now()<o.t0+800)continue;const dx=px-o.tx,dy=py-o.ty,a=-o.rot,x=dx*Math.cos(a)-dy*Math.sin(a),y=dx*Math.sin(a)+dy*Math.cos(a);if(Math.abs(x)<=LY.cw/2&&Math.abs(y)<=LY.ch/2)return i}
+ return -1;
+}
+function pt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cssW/r.width,(e.clientY-r.top)*cssH/r.height]}
+cv.addEventListener('pointerup',e=>{if(S.phase!=='picking')return;const[x,y]=pt(e),k=fanHit(x,y);if(k>=0)pickOne(k)});
+cv.addEventListener('pointermove',e=>{const[x,y]=pt(e);if(S.phase==='picking'){S.hover=fanHit(x,y);cv.style.cursor=S.hover>=0?'pointer':'default';return}S.hover=S.phase==='ready'||S.phase==='revealed'?hit(x,y):-1;cv.style.cursor=(S.hover>=0||S.phase==='idle')?'pointer':'default'});
+cv.addEventListener('pointerdown',e=>{
+ const[x,y]=pt(e);
+ if(S.phase==='picking'){S.hover=fanHit(x,y);return}
+ if(S.phase==='idle'){if(Math.abs(x-LY.deck.x)<LY.cw/2+10&&Math.abs(y-LY.deck.y)<LY.ch/2+10)startDraw(false);return}
+ if(S.phase==='ready'||S.phase==='revealed'){const i=hit(x,y);if(i<0)return;const o=S.cards[i];if(o.flipAt===null)reveal(i);else if(o.revealed){S.sel=S.sel===i?-1:i;renderPanel();const el=document.querySelector('.it[data-i="'+i+'"]');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+});
+/* ---------- panel ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+const TN={en:{general:'this situation',love:'your love life',future:'what’s ahead',career:'your career',study:'your studies',money:'your money situation',health:'your health and energy',growth:'your inner growth',family:'your family stuff',yesno:'this decision'}};
+const TA={en:{general:'Trust yourself and take the next small step.',love:'Be honest about what you actually want, and say it out loud.',future:'Plan small steps, not the whole map.',career:'Pick one concrete move this week and actually do it.',study:'Short, steady sessions beat panic cramming.',money:'Look at the real numbers before the feelings.',health:'Rest is a real to-do item, so treat it like one.',growth:'Spot the pattern, then try a different move.',family:'Say the kind thing first.',yesno:'Sleep on it, then notice what your gut says in the first 10 seconds.'}};
+const TP={en:{any:'',today:'today',week:'this week',month:'this month',year:'this year'}};
+const KWM=[['a fresh start and a leap of faith'],['skill, focus and having the tools'],['intuition and things not yet said'],['nurture, abundance and growth'],['structure, boundaries and control'],['tradition, commitment and shared values'],['real connection and a meaningful choice'],['drive, willpower and momentum'],['quiet courage and patience'],['solitude, reflection and inner answers'],['luck turning and cycles shifting'],['fairness, truth and consequences'],['a pause, surrender and a new angle'],['an ending that clears space'],['balance, patience and blending'],['attachment, temptation and a pattern with a grip'],['a sudden shake-up that exposes the truth'],['hope, healing and renewed faith'],['fog, illusion and mixed signals'],['joy, clarity and success'],['an awakening and a call to rise'],['completion, wholeness and arrival']];
+const MRES=[['future','growth'],['career','growth','study'],['growth','love','health'],['love','family','money','health'],['career','money','family'],['study','family','love'],['love','family','yesno'],['career','study','future'],['health','growth','love'],['growth','study','health'],['future','money','career'],['career','money','family'],['growth','yesno'],['growth','career','future','love'],['health','love','money'],['love','money','health'],['love','career','family','future'],['health','future','love'],['love','growth','future'],['love','family','health','future'],['career','growth','future'],['study','career','future']];
+const SRES=[['career','growth','future'],['love','family','health'],['study','yesno','growth'],['money','career','health','study']];
+const PRE={en:{general:'Here, this card points to ',love:'In love, this card points to ',future:'For your future, this card points to ',career:'At work, this card points to ',study:'In your studies, this card points to ',money:'With money, this card points to ',health:'For your health and energy, this card points to ',growth:'On your inner path, this card points to ',family:'In family matters, this card points to ',yesno:'For this decision, this card points to '}};
+const VD={en:{
+general:[['It’s a green light: lean into it.','This works in your favor, so don’t talk yourself out of it.'],['It’s unclear, so watch how it plays out before committing.','Both sides are possible here, so stay flexible.'],['It’s a warning sign, so slow down and look closer.','This is the sore spot to deal with before anything else.']],
+love:[['Real affection or a real chance: let yourself be seen.','Warm, honest and mutual: this is the good kind of heart stuff.'],['Mixed signals or unfinished feelings. Ask instead of guessing.','The spark or the doubt is real, so don’t decide only from fear or fantasy.'],['A sore spot in the heart: someone is hurting, hiding or holding back. Be honest about it.','Red-flag territory: protect your heart and watch actions more than words.']],
+future:[['The path ahead opens up here, so say yes to the next step.','Good timing is on your side.'],['The outcome isn’t fixed yet, and your next choices tip it.','A fork is coming, so don’t rush it.'],['A rough patch ahead, but knowing early gives you room to adjust.','Don’t bet everything on the current plan. Build a Plan B.']],
+career:[['Good for promotions, launches and visibility: put yourself forward.','Your effort gets noticed, so ask for what you deserve.'],['Progress with friction: pick your battles and keep notes on everything.','Opportunity is there but needs clearer boundaries or a better plan.'],['Stuck, drained or undervalued at work. Don’t make big moves in anger, but don’t ignore it either.','Burnout or conflict risk: protect your time and your reputation.']],
+study:[['Great for focus, exams and learning: keep the streak going.','Your hard work pays off, and steady effort wins here.'],['Understanding is there but consistency isn’t, so build a simple routine.','Decent progress, shaky discipline: fix your schedule first.'],['Procrastination or overwhelm: shrink the task and start with ten minutes.','A setback in exams or focus: change the method, not just the hours.']],
+money:[['Good for income, savings and smart investing: back your good habits.','Money flows in when you stay disciplined.'],['Stable but fragile: avoid impulse spending and read the fine print.','Neither great nor terrible, so track every number for a month.'],['Pressure on money: cut risk, skip loans for wants and face the real numbers.','A loss or leak is possible, so don’t gamble and double-check deals.']],
+health:[['Energy and recovery are on your side, so keep your routines.','A good sign for body and mood: keep protecting your sleep.'],['Energy is uneven, so listen to small signals and rest early.','Not bad, not great: tune up sleep, food and movement.'],['You’re running on empty: rest properly, and see a professional if symptoms persist.','Stress is hitting your body, so slow down before it forces you to.']],
+growth:[['A real breakthrough in how you see yourself, so trust it.','Old patterns loosen here: you’re ready for the next level.'],['You’re mid-transformation, so be patient with the awkward part.','The lesson is half-learned: notice what keeps repeating.'],['An old pattern has a grip on you. Name it out loud and change one habit.','Self-doubt or avoidance is the lesson: face it gently but honestly.']],
+family:[['Warmth, support and reconnection at home: lean into it.','Good for gatherings and mending bridges.'],['Love is there, but so is tension. One calm conversation helps.','Roles and expectations need clearing up.'],['Conflict or distance at home: skip the fight about the surface and look for the real need.','Old family stuff is resurfacing, so set boundaries kindly.']],
+yesno:[['This leans YES.','A go-ahead for the decision.'],['This is a MAYBE: more info needed.','Not clear yet, so wait before you commit.'],['This leans NO, or at least not yet.','A stop sign for now.']]}};
+const PT={en:{1:['This is today’s message.'],3:['This is the backdrop of how you got here.','This is what’s live right now.','This is where it heads if nothing changes.'],10:['This is the heart of the situation.','This is what crosses your path.','This is the root under it all.','This is what just passed.','This is what you’re reaching for.','This is what’s about to show up.','This is how you’re showing up in it.','This is how the people and world around you affect it.','This is what you hope for and fear at the same time.','This is where it’s heading.']}};
+/* ---------- dedicated Major Arcana readings ---------- */
+/* MAJT[card][topic] = [upright, reversed] ; topic order = MTI */
+const MTI={love:0,career:1,money:2,study:3,health:4};
+const MAJT=[
+/* 0 The Fool */[
+['A new chapter is opening in love; take a step without scripting the ending first.','You’re either leaping in blind or too scared to start; get clear on what you actually want.'],
+['Good moment to try a new path; you don’t need to know it all on day one.','A rash work move could cost you; build a safety net before you quit or launch.'],
+['A fresh money opportunity appears; explore it, but only with what you can afford to lose.','Unplanned spending or a blind risk is lurking; pause before you hit buy.'],
+['Start the new subject with an open mind; asking “basic” questions is your superpower here.','You’re hopping between things with no plan; pick one and finish a whole chapter of it.'],
+['Fresh energy is here; a nice time to start a new sport or habit.','Carelessness can bite; warm up, don’t rush and take your body’s signals seriously.']],
+/* 1 The Magician */[
+['You’ve got the charm and the words; don’t wait for a sign, start the conversation yourself.','Someone (maybe you) is playing with pretty words; watch what they do.'],
+['You have the skill and it’s showtime; pitch the idea or kick off the project.','Your talent is scattered, or someone is taking credit; keep a record of what you deliver.'],
+['You can earn from a skill you already have; name your price and begin.','A quick-money promise or too-shiny deal? Check it twice.'],
+['The tools are in front of you; practice and teach someone else and you’ll learn fast.','You’re collecting apps and shortcuts instead of studying; start the actual work.'],
+['Intention helps your body here; make a concrete plan and run it yourself.','Jumping between hacks gets you nowhere; keep it simple, steady and expert-checked.']],
+/* 2 The High Priestess */[
+['Your feeling about this person isn’t random; go slow and let the unsaid surface.','There’s a secret or a swallowed truth between you; don’t mute your gut, ask gently.'],
+['Watch and listen for now; something behind the scenes will give you an edge.','Don’t underestimate office undercurrents; information is missing, so don’t sign yet.'],
+['Not all the numbers are on the table; hold your money until they are.','A hidden fee or fine-print clause could surprise you; read closely.'],
+['Quiet deep study works wonders; your answer is in the primary source.','You’re skimming and assuming you got it; close the book and explain it from memory.'],
+['Your body is whispering something; track your sleep and mood.','You’re brushing off a signal; if it persists, bring it to a doctor.']],
+/* 3 The Empress */[
+['Affection is growing; water it with time and care, and you’re extra lovable right now.','You’re over-mothering or forgetting yourself; love should feed you back.'],
+['Your ideas are fertile; creative work and warm teamwork pay off now.','You’re creatively dry or carrying everyone; delegate some of it.'],
+['Abundance is close; what you planted is bearing fruit, so enjoy it and save a slice.','Comfort spending or over-generosity is draining you; set a cap.'],
+['You bloom when your study space feels good; link ideas with images and examples.','Comfort and pleasant distractions eat your time; strip your desk down.'],
+['Your body responds to gentle care; good food, nature and rest suit you.','You care for everyone but yourself; today it’s your turn.']],
+/* 4 The Emperor */[
+['Stability and commitment are on offer; clear words and reliability beat any show.','Control is choking the air; nobody needs to be right every time.'],
+['Time to lead; build structure, take ownership and decide firmly.','A rigid boss or your own disorder is in the way; make the rules explicit.'],
+['A budget gives you power; run your cash flow like a manager.','Either too tight or no grip at all; write a simple budget you can keep.'],
+['A timetable and discipline will tame even the hardest course.','Your plan is too rigid to survive, or missing; make it realistic.'],
+['A steady routine is your best medicine; fixed sleep and strength work build you up.','Pressure and self-strictness are stored in your body; schedule rest too.']],
+/* 5 The Hierophant */[
+['A bond with shared values and serious intent; family or commitment talk may come up.','Family or social scripts clash with your heart; define your own kind of relationship.'],
+['Lean on a mentor and proven methods; training, credentials and solid organisations help.','A rigid workplace is stifling you; find a tactful way to work differently.'],
+['Proven, low-risk options win; ask someone experienced.','The advice everyone repeats may not fit you; do your own homework.'],
+['A teacher, a class and the official source are gold; build the basics properly.','Blind memorising has stopped working; ask why and study your own way.'],
+['A qualified professional and established care are the way to go.','Skip the word-of-mouth remedies; get a second opinion if needed.']],
+/* 6 The Lovers */[
+['A real, mutual bond; if your heart and values both say yes, go for it.','You’re out of sync or torn; staying quiet only widens the gap.'],
+['A great partnership or career crossroads; pick the work that matches who you are.','You’re misaligned with a partner or team, or staying only for pay; weigh it honestly.'],
+['A big or shared money decision is here; work it through openly together.','Money friction or emotional spending; clarify everything before committing jointly.'],
+['You shine when you love the subject; a study partner helps too.','You’re torn between paths, or romance has your attention; name today’s priority.'],
+['Heart and body agree; moving with someone you love lifts you.','Emotional conflict is touching your sleep and appetite; talk about what hurts.']],
+/* 7 The Chariot */[
+['You know what you want and you’re moving; just bring them along instead of running them over.','Two drivers are steering different ways; agree on the destination first.'],
+['A win is within reach; take on the competition and drive to the finish.','Lots of force, no direction; keep one goal and park the rest.'],
+['Willpower plus a plan reaches your money goal; measure progress monthly.','Spending has run off the road; brake and plug the biggest leak first.'],
+['Great exam momentum; a focused sprint will deliver.','Fast but scattered; rank your topics first.'],
+['Strong will and visible physical progress; set a measurable goal.','You’re flooring it past your limits; injury and fatigue risk, so take rest days.']],
+/* 8 Strength */[
+['Your patience and kindness beat any argument; your calm strengthens the bond.','Self-doubt makes you either cave or snap; you deserve to be loved well.'],
+['Composure tames a hard situation or person, and it gets noticed.','Impostor feelings are holding you back; write down what you’ve achieved.'],
+['Self-control protects your money; steady drops fill the bucket.','Impulse or money fear is taking the wheel; wait a day before deciding.'],
+['Calm persistence beats one-night cramming; the hard course will soften.','Your confidence in this subject is cracked; rebuild it with easy problems first.'],
+['Your resilience is good; gentle consistency makes you stronger.','Your reserves are low; be kind to yourself and stop forcing it.']],
+/* 9 The Hermit */[
+['Take some quiet time to learn what you want from love; the answer is inside.','Your space is turning into a wall; send that short message.'],
+['Focused solo work shines; it may also be time to rethink your path.','Too much working alone; ask for help and be visible.'],
+['Review your finances away from the noise; spending less feels good now.','You’re avoiding your accounts or pinching too hard; do one full review.'],
+['Library, silence and independent research are your winning mode.','Isolation isn’t focus; ask a classmate or teacher where you’re stuck.'],
+['Mindful rest and solitude restore you; try a walk alone.','Withdrawal is weighing on you; talk to someone, and get support if it lingers.']],
+/* 10 Wheel of Fortune */[
+['A turn in love is coming; a chance meeting or a new season between you.','The same old loop is repeating; respond differently this time.'],
+['A door is swinging open; be ready to move quickly.','Outside changes have delayed the plan; stay flexible.'],
+['Luck is turning your way; while it’s good, set some aside.','A swing or surprise bill is possible; keep a buffer and don’t bet on luck.'],
+['Things tilt your way; the exam may favour what you prepared, so do prepare!','You’re counting on luck; cover the topics you skipped.'],
+['A better cycle is starting; ride it to build good habits.','Ups and downs; notice what tends to come before the dips.']],
+/* 11 Justice */[
+['Honesty and equality build this; what you give truthfully comes back.','Something’s unfair or untrue; look at who is doing all the giving.'],
+['You’ll get your due; well-documented contracts and talks go your way.','Something’s unfair at work; keep everything in writing.'],
+['Accounts balance out; debts, dues or a fair contract get settled.','Something doesn’t add up; have someone knowledgeable check before you sign.'],
+['Your grade will mirror your effort; steady work gets a fair result.','Shortcuts will cost you; if a mark seems wrong, appeal with evidence.'],
+['Balancing work and rest is key; a routine check-up is a good idea.','One side of the scale is too heavy; sleep, food or work, find which.']],
+/* 12 The Hanged Man */[
+['No rush; see it through their eyes and something important clicks.','You’re waiting in limbo; how long? Give yourself a deadline.'],
+['Work is on pause; use the gap to learn and see it fresh.','You’re waiting for it to fix itself; act or let it go.'],
+['Postpone big buys or investments; patience pays for now.','Money is stuck and you’re just hoping; honestly count what it’s costing.'],
+['Stuck on a problem? Come at it from another angle or source.','You keep postponing; just one page, right now.'],
+['Your body wants a pause; stretching, breathing and rest are progress now.','The sluggishness is dragging on; change one thing, and get checked if it stays.']],
+/* 13 Death */[
+['One chapter of love is closing, not necessarily the relationship; the old shape must change.','You’re clinging to what’s over; letting go hurts and frees you.'],
+['A role or path has run its course; it clears room for something better.','Fear of change keeps you in a dead job; plan your exit.'],
+['An old income stream or money habit is ending; adapt with it.','You’re still paying for something that gives nothing back; cut it.'],
+['Your old study method has expired; rebuild it better.','You’re stuck to a method or track that isn’t working; change it.'],
+['Time to drop a worn-out habit and renew (this card isn’t about literal death).','A habit you know is harmful is still there; start tapering it.']],
+/* 14 Temperance */[
+['A calm, balanced love that deepens slowly; each of you steps toward the other.','Someone gives or wants too much; reset the rhythm.'],
+['Patience and blending people and ideas is your winning card.','Haste or team friction has upset the balance; calm things first.'],
+['Small regular saving works wonders; neither stingy nor lavish.','Spending and income are out of balance; recalibrate for a month.'],
+['Alternating study and breaks wins; try spaced repetition.','It’s all or nothing; set a fixed daily amount.'],
+['Your body is finding balance; moderation in food and training is great.','Something is in excess (caffeine, work, late nights); dial it down.']],
+/* 15 The Devil */[
+['The pull is intense, but watch for obsession and jealousy; love shouldn’t be a cage.','You’re breaking free of a toxic bond or pattern; don’t go back, and get support.'],
+['Pay, status or fear is chaining you to work; check the price.','You’re loosening the chain; build a real exit plan.'],
+['Watch debt, instalments and compulsive buying; “just this once” is the trap.','You’re climbing out; keep clearing the costliest debt first.'],
+['Your phone and distractions have a grip; move them out of reach.','You’re taming distraction; extend those phone-free blocks.'],
+['An unhealthy habit has real pull; name it without shame and get help if it’s hard.','You’re getting free of a habit; line up support so it sticks.']],
+/* 16 The Tower */[
+['A sudden truth shakes things; it’s hard, but what’s real will stand.','You sense the crisis and keep delaying; talk before it blows.'],
+['A sudden work shake-up is possible; keep your CV and backups ready.','The structure is wobbling and you’re pretending; draft Plan B now.'],
+['An unexpected cost or loss is possible; emergency cash and caution matter now.','A money problem is quietly growing; face it this week.'],
+['A shock result or realisation may upend your plan; rebuild the foundations.','You’re patching weak basics; go back and fix chapter one.'],
+['Your body may slam the brakes; don’t delay seeing a doctor about serious symptoms.','Pressure is building; lighten the load before it spills over.']],
+/* 17 The Star */[
+['Hope returns; a gentle, honest connection that soothes old wounds.','You feel let down by love; your heart isn’t shut, just tired.'],
+['You’re seen and inspired; go after what you truly want.','Your motivation has dimmed; remember why you started.'],
+['Finances are on the mend; follow a long-term plan.','Gloom is hiding the options; take one small money step today.'],
+['Your mind is clear and your goal visible; keep at it and you’ll get there.','You think it’s pointless; it isn’t. Start with one small topic.'],
+['A lovely time for recovery and calm; water, sleep and fresh air.','Low spirits are touching your body; don’t stay alone with it, and get help if it lasts.']],
+/* 18 The Moon */[
+['Things aren’t quite what they seem; ask plainly before judging.','The fog is lifting; a misunderstanding or secret comes to light.'],
+['Murky info and rumours; hold the big decisions.','Work confusion is clearing; now you can see who’s with you.'],
+['Risk of being misled; turn down vague returns and undocumented promises.','A money error or trick is surfacing; go through your accounts.'],
+['Anxiety hides what you know; test yourself instead of guessing by feel.','The confusion is thinning and concepts are settling.'],
+['Take sleep and anxiety seriously; cut late screens and rumination.','You’re feeling clearer; what was vague can now be followed up.']],
+/* 19 The Sun */[
+['Warm, joyful and open; one of the best cards for love, so enjoy each other.','The joy is there under a small cloud; drop the need for perfect.'],
+['Success and recognition; your results shine, so show them.','Success is a bit late or you’re over-optimistic; check the details.'],
+['Money looks bright; celebrate, and still save.','Good, but less than hoped; don’t spend money that hasn’t arrived.'],
+['Clear understanding and a good result ahead; walk in confident.','A bit too sure; do one more review.'],
+['Vitality is high; sunlight and movement do you good.','Energy’s there but lower than usual; rest to refill.']],
+/* 20 Judgement */[
+['A moment of awakening; someone from the past may return, so choose with open eyes.','You haven’t forgiven yourself or them; the past is blocking today.'],
+['Your real calling is getting louder; a review or second chance may come.','Fear of judgement makes you pass it up; answer the call.'],
+['Time for an honest audit; an old payment or case may resolve.','You’re repeating an old money mistake; learn from it without beating yourself up.'],
+['Judgement day: an exam or defence; review well and you rise, retakes included.','A past result shook you; that grade doesn’t define you.'],
+['A good wake-up call about health; start the better habit now.','You’ve put off a follow-up; book it.']],
+/* 21 The World */[
+['Love reaches a fuller stage; commitment, union or the peace of arriving.','Something’s unfinished; have that last talk and close the circle.'],
+['A project or phase completes well; a wider, even international, door may open.','You’re almost at the line; don’t drop it at ninety percent.'],
+['You hit a money goal or clear a commitment; set the next one.','One instalment or loose end remains; finish it and breathe.'],
+['Finishing the term, a degree or real mastery; the work pays off.','An unfinished project or unit remains; close that first.'],
+['Body and mind feel whole; your effort is showing.','Nearly there; don’t stop your care plan early.']]
+];
+/* ---------- special card pairs (ordered by priority: [idA,idB,text]) ---------- */
+const COMBOS=[
+[6,15,'The pull is strong, but love and attachment have blurred; ask whether this bond frees you or holds you.'],
+[16,17,'First it falls, then it clears; the hope after the shake-up is real and gets built from the rubble.'],
+[13,19,'An ending with light behind it; what leaves makes room for a much truer joy.'],
+[13,16,'A big one-way change; resisting makes it harder, so focus on saving what matters.'],
+[15,16,'A chain you don’t loosen yourself may snap in a jolt; better to get there first.'],
+[15,17,'There is a way out; hope and support can untie that attachment.'],
+[18,19,'Fog is giving way to sun; what confused you gets clear soon.'],
+[2,18,'A lot sits below the surface; trust your gut but don’t mistake fear for intuition.'],
+[0,21,'One cycle completes as the next begins; ending and beginning hold hands.'],
+[0,1,'You have both the nerve to start and the tools; turn the idea into action.'],
+[1,2,'Will and intuition both back you; listen first, then act with precision.'],
+[3,4,'Nurture and structure together; ideal for building something that lasts, at home or work.'],
+[6,21,'A bond or choice that feels like “this is it”, coming to full bloom.'],
+[6,19,'Open, mutual joy; one of the loveliest pairs for the heart and for partnership.'],
+[6,16,'A bond or choice faces a sudden test; honesty is what holds it.'],
+[5,6,'Serious commitment is in the air; a love that wants roots and a name.'],
+[7,8,'You hold both throttle and brake; patient willpower gets you there.'],
+[10,21,'The wheel turns toward arrival; excellent timing to bring things to fruition.'],
+[10,16,'The change is sudden and external; not all is yours to control, your response is.'],
+[11,20,'A final reckoning is due; be honest and the outcome will be fair.'],
+[9,17,'You find your light in solitude; a little distance shows the way.'],
+[12,13,'The pause is turning into an ending; releasing it unlocks things.'],
+[14,15,'Balance is wrestling temptation; small steady steps beat all-or-nothing.'],
+[17,19,'Hope is turning into results; about as bright as pairs get.'],
+[1,15,'Persuasion runs high; neither manipulate nor be manipulated.'],
+[18,15,'Fear and temptation feed each other; get a trusted view before deciding.'],
+[6,37,'Two love cards side by side: the feeling is mutual and worth taking seriously.'],
+[16,59,'The bottom of a hard stretch; from here the way is up.'],
+[17,52,'There’s heartache and there’s healing too; give yourself time.'],
+[10,64,'Luck hands you a tangible money or work opening; take it and plant it well.'],
+[21,73,'Arrival with real security; success that lasts for you and yours.'],
+[13,20,'A rebirth: what ends here opens a real second chance.'],
+[19,21,'Joy and completion arrive together; enjoy what you built.'],
+[9,12,'A time to stop and rethink; step back before the next move.'],
+[10,11,'Timing is settling the account; the outcome grows from what you sowed.'],
+[17,18,'Things aren’t clear yet, but hope lights the way; go step by step.'],
+[1,3,'Skill meets fertile ground; great for creating and launching.'],
+[4,15,'Authority is sliding toward domination; watch for power games.'],
+[0,16,'Test the ground before you leap; a surprise may be waiting.'],
+[2,9,'The answer shows up in silence, not in other people’s opinions.'],
+[7,16,'A sudden obstacle may cut your momentum; be ready to reroute.'],
+[10,13,'A big era is closing; let it go so the next can start.'],
+[8,14,'Calm and patience together; gentleness undoes the knots.'],
+[3,17,'A gentle season of healing and growth; look after yourself.'],
+[13,17,'Real hope follows this ending; the passage is softer than you fear.'],
+[20,21,'Answer the call and this journey completes.'],
+[11,15,'A binding choice is showing its cost; honesty is the key out.'],
+[5,9,'Learn from a teacher or tradition, then weigh it in your own quiet.']
+];
+function comboLines(cs){
+ const at=new Map(cs.filter(o=>!o.rev).map(o=>[o.card.id,o])),nm=o=>'<b>'+(o.card.en)+'</b>';
+ return COMBOS.filter(k=>at.has(k[0])&&at.has(k[1])).slice(0,3).map(k=>{const a=at.get(k[0]),b=at.get(k[1]);
+  return ('<b>Special pair:</b> ')+nm(a)+' + '+nm(b)+': '+k[2]});
+}
+function analysis(o,i,quiet){
+ const L=S.lang,c=o.card,tp=S.topic,n=S.cards.length,v=valOf(o),tier=v>=.75?0:v>-.75?1:2;
+ if(c.maj&&tp in MTI)return [MAJT[c.n][MTI[tp]][o.rev?1:0],(PT[L][n]||[])[i]||''].filter(Boolean).join(' ');
+ const res=(c.maj?MRES[c.n]:SRES[c.suit]).includes(tp)&&tp!=='general';
+ const kw=c.maj?KWM[c.n][0]:(RKM[c.rank]+(tp==='general'?' around '+SDM[c.suit]:res?'':', coming through '+SDM[c.suit]));
+ const s1=PRE[L][tp]+kw+(o.rev?(quiet?(', but it is blocked or slow for now.'):(', but in its blocked, delayed or inward form.')):'.');
+ const s2=VD[L][tp][tier][(c.id+i)%2];
+ const s3=res?('This card speaks directly to your question, so give it extra weight.'):'';
+ const pt=(PT[L][n]||[])[i]||'';
+ return [s1,s2,s3,pt].filter(Boolean).join(' ');
+}
+const TS={en:{
+general:['Whatever this is, you’re better positioned than you feel.','It’s not clear-cut, so skip big moves until one side shows its hand.','This is draining more than it gives, so ask honestly whether it deserves more of you.'],
+love:['There’s real warmth and chemistry here, so let yourself feel it.','The feelings are real but out of sync, and someone isn’t saying everything.','Something in the heart department is hurting or off-beat, and pretending otherwise won’t fix it.'],
+future:['The road ahead has more open doors than you can see right now.','The path forks soon, and the choice you make this season matters.','The road ahead looks bumpier than you’d like, but seeing it early means you can steer.'],
+career:['Momentum is on your side and people are noticing your work.','Opportunity and friction are both in the room, so choose your battles.','Work is stuck or draining you. It may be time to change the plan, not just push harder.'],
+study:['Your focus will pay off, so keep the rhythm.','Results are coming, but inconsistent effort is your weak spot.','Burnout or avoidance is creeping in. Reset your approach before it snowballs.'],
+money:['Money energy is steady to growing, so back your good habits.','Cash flow is okay but not safe from impulse buys, so budget with your eyes open.','Money is under pressure and there’s a spending or risk issue you need to face now.'],
+health:['Body and mind are in a decent groove, so keep protecting it.','Your energy is up and down, so listen to the small warning signs.','You’re running on fumes, and rest (or a check-up) isn’t optional anymore.'],
+growth:['You’re growing fast and old patterns are losing their grip.','You’re in the awkward middle: not who you were, not yet who you’re becoming.','An old pattern is repeating and it will keep coming back until you face it.'],
+family:['Home energy is warm, so reach out and strengthen it.','There’s love, plus an unresolved tension that needs a calm conversation.','Family stuff is tense. Skip the fight about the surface issue and find the real one.'],
+yesno:['The cards lean toward going for it.','There’s no clear push either way, so gather more info first.','The cards lean toward pausing, or just saying no.']}};
+function summaryLines(){
+ const cs=S.cards;if(!cs.length||!cs.every(o=>o.revealed))return null;
+ const L=S.lang,n=cs.length,vs=cs.map(valOf),avg=vs.reduce((a,b)=>a+b,0)/n,out=vs[n-1],score=n===1?avg:.6*avg+.4*out;
+ const maj=cs.filter(o=>o.card.maj).length,su=[0,0,0,0];cs.forEach(o=>{if(!o.card.maj)su[o.card.suit]++});
+ const mx=Math.max(...su),tops=su.filter(v=>v===mx).length,ts=su.indexOf(mx),tp=S.topic,q=esc(S.q||''),nm=esc(S.name||''),tm=TP[L][S.time];
+ const lvl=score>=1?0:score>=.4?1:score>-.25?2:score>-.8?3:4,tier=lvl<2?0:lvl===2?1:2;
+ const topic=TN[L][tp],cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ const nameOf=o=>'<b>'+(o.card.en)+'</b>',textOf=o=>esc(analysis(o,cs.indexOf(o),true));
+ const posOf=i=>POS[n][L][i];
+ const tone=v=>v>=1.5?'a high point':v>=.5?'a good place':v>-.5?'a neutral stretch':v>-1.5?'a tough patch':'a heavy storm';
+ const ls=[];
+ ls.push((nm?'Alright '+nm+', ':'Alright, ')+'deep breath. '+(q?'You asked “'+q+'”.':'You came to ask about '+topic+'.')+' Here’s my unfiltered read'+(tm?' '+tm:'')+'.');
+ ls.push(['Okay, wow. '+cap(topic)+' is lit up like a stage and the cards are practically cheering for you.',cap(topic)+' is leaning your way. It’s not magic, but the wind is definitely at your back.',cap(topic)+' is a tug-of-war right now: part of it flows, part of it digs its heels in.','Let’s not sugarcoat it: '+topic+' is in a rough patch. The cards are frowning a little, and that’s information, not doom.','Honestly? This one’s heavy. '+cap(topic)+' is under real pressure and the cards aren’t going to pretend otherwise. Better you hear it now than get blindsided later.'][lvl]);
+ ls.push(TS[L][tp][tier]);
+ if(tp==='yesno'||q){const m=tp==='yesno'?(lvl<2?0:lvl===2?2:4):(score>=1?0:score>=.4?1:score>-.25?2:score>-.8?3:4);
+  ls.push(('<b>Short answer:</b> ')+(['A big yes. The cards are practically shouting it.','Leaning yes.','Honestly? Can’t call it yet. It could go either way.','Leaning no, or at least not right now.','No. Better not to push this one right now.'][m]))}
+ if(n===1){ls.push(('Your card is ')+nameOf(cs[0])+(' and it says: ')+textOf(cs[0]))}
+ else if(n===3){
+  ls.push('<b>The story:</b> you came from '+tone(vs[0])+' ('+nameOf(cs[0])+'). You’re now in '+tone(vs[1])+' ('+nameOf(cs[1])+') and heading toward '+tone(vs[2])+' ('+nameOf(cs[2])+').');
+  const d=vs[2]-vs[0];ls.push(d>=1?('And the arc bends UP. This is a comeback story.'):d<=-1?('And the arc bends down. Energy is leaking, so protect it before it’s gone.'):('The arc is flat. Nothing dramatic is coming, which means you’re the one who decides what happens.'));
+  ls.push(('The card carrying the most weight right now: ')+nameOf(cs[1])+'. '+textOf(cs[1]));
+ }else{
+  ls.push(('<b>Underneath it all</b> (roots): ')+nameOf(cs[2])+('. What’s in your way: ')+nameOf(cs[1])+'.');
+  ls.push(('<b>Hopes &amp; fears:</b> ')+nameOf(cs[8])+('. What’s coming up: ')+nameOf(cs[5])+'.');
+  const ov=vs[9];ls.push(('<b>Where it lands:</b> ')+nameOf(cs[9])+'. '+textOf(cs[9])+' '+(ov>=1?('That’s a good ending.'):ov>-.5?('It’s a middle-of-the-road ending, and your moves will tip it.'):('It’s not a pretty ending unless you change something now; the rest of the cards show where.')));
+ }
+ ls.push(...comboLines(cs));
+ if(n>1){const bi=vs.indexOf(Math.max(...vs)),wi=vs.indexOf(Math.min(...vs));
+  if(vs[bi]>=1)ls.push(('<b>Your strongest card:</b> ')+nameOf(cs[bi])+(' in the “')+posOf(bi)+('” spot. Lean on it.'));
+  if(vs[wi]<=-1)ls.push(('<b>The one to watch:</b> ')+nameOf(cs[wi])+(' in the “')+posOf(wi)+('” spot. Take this one seriously.'))}
+ {const rs=cs.filter(o=>(o.card.maj?MRES[o.card.n]:SRES[o.card.suit]).includes(tp)&&tp!=='general');if(rs.length)ls.push(('<b>Cards that speak most directly to '+topic+':</b> ')+rs.map(o=>nameOf(o)).join(', ')+'.')}
+ if(maj>=n/2&&n>1)ls.push('More than half are Major Arcana, so this moment is bigger than it looks, a real turning point.');
+ else if(maj===0&&n>1)ls.push('No Major Arcana showed up, so this is about everyday stuff, not grand destiny. No drama needed.');
+ if(mx>=2&&tops===1)ls.push(['Lots of Wands: it’s all about energy, drive and action.','Lots of Cups: your heart and relationships are center stage.','Lots of Swords: your mind is busy, and decisions and hard truths are front and center.','Lots of Pentacles: work, money and hard reality are front and center.'][ts]);
+ ls.push(['<b>Bottom line:</b> the universe is leaning your way.','<b>Bottom line:</b> decent odds, and you’ve got more going for you than against.','<b>Bottom line:</b> it’s yours to tip either way.','<b>Bottom line:</b> not your easiest season, but it isn’t permanent.','<b>Bottom line:</b> a hard stretch, no sugarcoating. Seeing it clearly is the first win.'][lvl]);
+ return ls;
+}
+function summaryHTML(){const ls=summaryLines();if(!ls)return'';return'<div class="sumbox"><h3 style="margin-top:0">'+tr('sumTitle')+'</h3>'+ls.map(x=>'<p>'+x+'</p>').join('')+'</div>'}
+let panelShown=false;
+function renderPanel(){
+ const vis=S.phase!=='idle'&&S.phase!=='picking';$('panel').classList.toggle('hide',!vis);if(vis!==panelShown){panelShown=vis;resize()}
+ const L=S.lang,list=$('list');$('pt').textContent=tr('reading');$('qline').textContent=S.q?('“'+S.q+'”'):'';
+ if(!S.cards.length){list.innerHTML='<p class="muted">'+esc(tr('empty'))+'</p>';$('sum').innerHTML='';return}
+ list.innerHTML=S.cards.map((o,i)=>{const pos=posLabel(i);
+  if(!o.revealed)return'<div class="it" data-i="'+i+'"><div class="ph">'+(i+1)+'. '+esc(pos)+'</div><div class="nm">?</div></div>';
+  const c=o.card,nm=c.en;
+  return'<div class="it'+(S.sel===i?' sel':'')+'" data-i="'+i+'"><div class="ph">'+(i+1)+'. '+esc(pos)+'</div><div class="nm">'+esc(nm)+'<span class="tag'+(o.rev?' rv':'')+'">'+tr(o.rev?'rv':'up')+'</span></div><div class="tx">'+esc(analysis(o,i))+'</div><div class="tx2">'+esc((o.rev?c.rv:c.up)[L])+'</div></div>'}).join('');
+ $('sum').innerHTML=summaryHTML();
+}
+$('list').addEventListener('click',e=>{const it=e.target.closest('.it');if(!it)return;const i=+it.dataset.i,o=S.cards[i];if(!o)return;if(o.flipAt===null)reveal(i);else{S.sel=S.sel===i?-1:i;renderPanel()}});
+/* ---------- audio ---------- */
+let AC=null,master=null,recDest=null,NB=null;
+function ensureAudio(){
+ if(AC){if(AC.state==='suspended')AC.resume();return}
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+ AC=new Ctx();master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);recDest=AC.createMediaStreamDestination();master.connect(recDest);
+ const pad=AC.createGain();pad.gain.setValueAtTime(0,AC.currentTime);pad.gain.linearRampToValueAtTime(.05,AC.currentTime+3);
+ const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.Q.value=.7;
+ const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=.08;lg.gain.value=300;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+ [110,164.81,220,261.63,329.63].forEach((f,i)=>{for(const d of[-5,5]){const o=AC.createOscillator();o.type=i%2?'triangle':'sine';o.frequency.value=f;o.detune.value=d*(1+i*.3);o.connect(lp);o.start()}});
+ lp.connect(pad);pad.connect(master);
+ NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function swish(){
+ if(!AC||!NB)return;const t=AC.currentTime,s=AC.createBufferSource();s.buffer=NB;
+ const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2200+Math.random()*2200;bp.Q.value=.8;
+ const gn=AC.createGain();gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(.16,t+.02);gn.gain.exponentialRampToValueAtTime(.0001,t+.11);
+ s.connect(bp);bp.connect(gn);gn.connect(master);s.start(t,Math.random()*.8,.14);
+}
+function chime(i){
+ if(!AC)return;const f=[523.25,587.33,659.25,783.99,880,1046.5][i%6]*(i%3===2?.5:1),t=AC.currentTime;
+ for(const[m,a]of[[1,.12],[2.01,.04],[3.02,.02]]){const o=AC.createOscillator(),gn=AC.createGain();o.type='sine';o.frequency.value=f*m;gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(a,t+.01);gn.gain.exponentialRampToValueAtTime(.0001,t+2.4);o.connect(gn);gn.connect(master);o.start(t);o.stop(t+2.5)}
+}
+/* ---------- recording / export ---------- */
+let rec=null,chunks=[];
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+function stamp(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')}
+function startRec(){
+ if(!window.MediaRecorder||!cv.captureStream){alert('MediaRecorder / captureStream not supported in this browser.');return false}
+ ensureAudio();const stream=cv.captureStream(60);if(AC&&recDest)recDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+ chunks=[];rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:14e6}:{});
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{const type=rec.mimeType||'video/webm';dl(new Blob(chunks,{type}),'tarot-'+stamp()+(type.includes('mp4')?'.mp4':'.webm'));rec=null;setRecUI()};
+ rec.start(250);setRecUI();return true;
+}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop()}
+function setRecUI(){const b=$('bRec');$('lRec').textContent=tr(rec?'stop':'rec');b.classList.toggle('on',!!rec);$('fmt').disabled=!!rec}
+/* ---------- UI ---------- */
+const TOPICS=[['general','General'],['love','Love'],['future','Future'],['career','Career'],['study','Study'],['money','Money'],['health','Health'],['growth','Self-growth'],['family','Family'],['yesno','Yes / No']];
+const TIMES=[['any','Anytime'],['today','Today'],['week','This week'],['month','This month'],['year','This year']];
+const SPREADS=[['1','One card'],['3','Three cards · past, present, future'],['10','Celtic Cross · 10 cards']];
+function chipsHTML(list,cur){return list.map(([v,en])=>'<button type="button" class="chip'+(cur===v?' on':'')+'" data-v="'+v+'">'+(en)+'</button>').join('')}
+function renderChips(){
+ $('topics').innerHTML=chipsHTML(TOPICS,S.topic);$('spreads').innerHTML=chipsHTML(SPREADS,S.spread);
+ $('tm').innerHTML=TIMES.map(([v,en])=>'<option value="'+v+'"'+(S.time===v?' selected':'')+'>'+(en)+'</option>').join('');
+}
+$('topics').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.topic=b.dataset.v;if(S.topic==='yesno')S.spread='1';renderChips()});
+$('spreads').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.spread=b.dataset.v;if(S.topic==='yesno'&&S.spread!=='1')S.topic='general';renderChips()});
+$('tm').onchange=()=>{S.time=$('tm').value};
+function openModal(){renderChips();$('modal').classList.add('show')}
+function closeModal(){$('modal').classList.remove('show')}
+function applyLang(){
+ document.documentElement.lang=S.lang;
+ document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=tr(el.dataset.t)});
+ $('q').placeholder=tr('qph');$('nm').placeholder=tr('nph');
+ renderChips();renderPanel();setRecUI();requestAnimationFrame(resize);
+}
+function begin(auto){
+ S.name=$('nm').value.trim();S.q=$('q').value.trim();S.time=$('tm').value||S.time;if(S.topic==='yesno')S.spread='1';
+ closeModal();S.cards=[];S.phase='idle';S.autoRun=false;layout();return startDraw(auto)
+}
+$('bStart').onclick=()=>begin($('cAuto').checked);
+$('bCancel').onclick=closeModal;
+$('modal').addEventListener('pointerdown',e=>{if(e.target===$('modal')&&S.phase!=='idle')closeModal()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+$('bNew').onclick=openModal;
+$('bRev').onclick=()=>{S.cards.forEach((o,i)=>setTimeout(()=>reveal(i),i*260))};
+$('bAuto').onclick=()=>{S.spread=S.spread;S.cards=[];S.phase='idle';layout();startDraw(true)};
+$('bRec').onclick=()=>{if(rec){stopRec();return}if(!startRec())return;S.cards=[];S.phase='idle';layout();if(!startDraw(true,()=>setTimeout(stopRec,600)))stopRec()};
+$('bPng').onclick=exportPDF;
+$('bPanel').onclick=()=>$('panel').classList.toggle('open');
+$('fmt').onchange=resize;$('cPick').onchange=()=>{if(S.phase==='idle')setManual($('cPick').checked)};
+addEventListener('resize',resize);
+
+/* ---------- PDF export ---------- */
+function buildPDF(jp){
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);len+=u.length};
+ const obj=(id,fn)=>{offs[id]=len;push(id+' 0 obj\n');fn();push('\nendobj\n')};
+ push(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));
+ const n=jp.length;
+ obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+ obj(2,()=>push('<< /Type /Pages /Count '+n+' /Kids ['+jp.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>'));
+ jp.forEach((j,i)=>{const p=3+3*i,cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(p,()=>push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+(p+2)+' 0 R >> >> /Contents '+(p+1)+' 0 R >>'));
+  obj(p+1,()=>push('<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream'));
+  obj(p+2,()=>{push('<< /Type /XObject /Subtype /Image /Width '+j.w+' /Height '+j.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.data.length+' >>\nstream\n');push(j.data);push('\nendstream')});
+ });
+ const xref=len,total=3+3*n;push('xref\n0 '+total+'\n0000000000 65535 f \n');
+ for(let id=1;id<total;id++)push(String(offs[id]).padStart(10,'0')+' 00000 n \n');
+ push('trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+ return new Blob(parts,{type:'application/pdf'});
+}
+function plain(s){return String(s).replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&')}
+function exportPDF(){
+ const cs=S.cards;if(!cs.length)return;
+ if(!cs.every(o=>o.revealed)){cs.forEach((o,i)=>setTimeout(()=>reveal(i),i*200));setTimeout(exportPDF,cs.length*200+1300);return}
+ const PW=1240,PH=1754,M=90,pages=[],pick=(l,v)=>{const r=l.find(x=>x[0]===v);return r?(r[1]):''};
+ let pg,c,y;
+ const newPage=()=>{pg=document.createElement('canvas');pg.width=PW;pg.height=PH;c=pg.getContext('2d');
+  const bg=c.createLinearGradient(0,0,PW,PH);bg.addColorStop(0,'#0e0721');bg.addColorStop(1,'#07030f');c.fillStyle=bg;c.fillRect(0,0,PW,PH);
+  const rg=c.createRadialGradient(PW*.8,PH*.1,10,PW*.8,PH*.1,PW*.7);rg.addColorStop(0,'rgba(124,92,255,.22)');rg.addColorStop(1,'rgba(124,92,255,0)');c.fillStyle=rg;c.fillRect(0,0,PW,PH);
+  c.direction='ltr';c.textBaseline='top';y=M;pages.push(pg)};
+ const X=M,AL='left';
+ const wrap=(s,font,maxW)=>{c.font=font;const ws=String(s).split(/\s+/),out=[];let cur='';for(const w of ws){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){out.push(cur);cur=w}else cur=t}if(cur)out.push(cur);return out};
+ const para=(s,size,wt,col,lh,maxW,x0,al)=>{const font=wt+' '+size+'px '+FONT,ls=wrap(s,font,maxW);c.font=font;c.fillStyle=col;c.textAlign=al||AL;ls.forEach((l,i)=>c.fillText(l,x0===undefined?X:x0,y+i*lh));y+=ls.length*lh};
+ const lineH=(s,size,wt,lh,maxW)=>wrap(s,wt+' '+size+'px '+FONT,maxW).length*lh;
+ newPage();
+ para('Tarot Reading',68,'700','#f3edff',84,PW-2*M);
+ para(new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}),26,'400','#a897d6',40,PW-2*M);y+=24;
+ const meta=[S.name?('Name: ')+S.name:'',('Topic: ')+pick(TOPICS,S.topic)+(S.time!=='any'?' · '+pick(TIMES,S.time):''),('Spread: ')+pick(SPREADS,S.spread)].filter(Boolean);
+ meta.forEach(m=>para(m,28,'400','#d9ccff',42,PW-2*M));
+ if(S.q){y+=18;para(('Question: ')+S.q,32,'600','#fff',50,PW-2*M)}
+ y+=18;c.fillStyle='rgba(185,164,255,.35)';c.fillRect(M,y,PW-2*M,2);y+=40;
+ const IW=250,IH=Math.round(IW*CH/CW),GAP=40,TW=PW-2*M-IW-GAP;
+ cs.forEach((o,i)=>{
+  const cd=o.card,pos=POS[cs.length][S.lang][i],nm=cd.en,tag=tr(o.rev?'rv':'up'),txt=analysis(o,i),gen=(o.rev?cd.rv:cd.up)[S.lang];
+  const hText=34+lineH(nm,38,'700',52,TW)+40+lineH(txt,29,'400',46,TW)+24+lineH(gen,23,'400',36,TW)+10,bh=Math.max(IH,hText);
+  if(y+bh>PH-M-30)newPage();
+  const ix=M,tx=M+IW+GAP,al='left',fimg=renderFace(cd,2);
+  c.save();c.translate(ix+IW/2,y+IH/2);if(o.rev)c.rotate(Math.PI);c.shadowColor='rgba(124,92,255,.5)';c.shadowBlur=26;c.drawImage(fimg,-IW/2,-IH/2,IW,IH);c.restore();
+  let ty=y;c.textAlign=al;c.font='600 24px '+FONT;c.fillStyle='#b9a4ff';c.fillText((i+1)+'. '+pos,tx,ty);ty+=40;
+  const save=y;y=ty;para(nm,38,'700','#f6f1ff',52,TW,tx,al);ty=y;
+  c.font='600 22px '+FONT;c.fillStyle=o.rev?'#ffb3c4':'#a8f0c6';c.textAlign=al;c.fillText(tag,tx,ty);ty+=40;
+  y=ty;para(txt,29,'400','#e6defa',46,TW,tx,al);y+=24;para(gen,23,'400','#9a8bc4',36,TW,tx,al);y=save+bh+50;
+ });
+ const sl=summaryLines();
+ if(sl){
+  const body=sl.map(plain),need=70+body.reduce((a,t)=>a+lineH(t,29,'400',46,PW-2*M-60)+14,0)+50;
+  if(y+Math.min(need,400)>PH-M-30)newPage();
+  c.fillStyle='rgba(124,92,255,.14)';
+  para(tr('sumTitle'),42,'700','#f3edff',60,PW-2*M);y+=10;
+  body.forEach(t=>{if(y+lineH(t,29,'400',46,PW-2*M)>PH-M-30)newPage();para(t,29,'400','#e6defa',46,PW-2*M);y+=14});
+ }
+ const jp=pages.map((p,i)=>{const cc=p.getContext('2d');cc.direction='ltr';cc.textAlign='center';cc.textBaseline='top';cc.font='400 20px '+FONT;cc.fillStyle='rgba(185,164,255,.55)';cc.fillText('Tarot Studio · '+(i+1)+' / '+pages.length,PW/2,PH-60);
+  const b=atob(p.toDataURL('image/jpeg',.92).split(',')[1]),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return{data:u,w:PW,h:PH}});
+ dl(buildPDF(jp),'tarot-'+stamp()+'.pdf');
+}
+applyLang();resize();openModal();requestAnimationFrame(frame);
+window.__tarot={S,DECK,renderFace,renderBack,startDraw,reveal,begin,summaryHTML,exportPDF,buildPDF};
+</script></body></html>
